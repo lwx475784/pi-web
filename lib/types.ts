@@ -219,6 +219,8 @@ export type ExtensionUiRequest =
        *  sends both and the host picks, so capability needs no negotiation. */
       html?: string;
       closed?: boolean;
+      /** pi-web's own: a web card answers this request (ADR 0008); `lines` are its fallback. */
+      webCard?: { toolCallId: string };
     };
 
 export type BlockingExtensionUiRequest = Extract<
