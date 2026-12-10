@@ -1,5 +1,6 @@
 "use client";
 
+import type { Translate } from "@/lib/i18n/types";
 import {
   memo,
   useCallback,
@@ -139,8 +140,8 @@ export interface SessionTreeProps {
   onRenameProjectCancel(): void;
   onDeleteConfirm(family: SessionFamily, event: ReactMouseEvent): void;
   onDeleteCancel(): void;
-  /** A group's "+": a new session in that project at once. */
-  onGroupNew(project: SidebarProject): void;
+  /** A group's "+": a new session in that project at once, or the folder picker when its folder is gone (focus back to `opener` on Cancel). */
+  onGroupNew(project: SidebarProject, opener: HTMLElement): void;
   onGroupMenu(project: SidebarProject, opener: HTMLElement): void;
   /** An unpinned empty group's "Pin to keep": without sessions, only a pin keeps it listed. */
   onPinEmptyGroup(project: SidebarProject): void;
@@ -171,7 +172,8 @@ const DELETE_TITLE_MAX = 22;
  */
 export function sessionRowTitle(session: SessionInfo): string {
   const displayFirstMessage = skillExpansionToCommand(session.firstMessage) ?? session.firstMessage;
-  return session.name || displayFirstMessage.slice(0, 50) || session.id.slice(0, 12);
+  // 50 code points: a cut through an emoji would end the title with half of it.
+  return session.name || Array.from(displayFirstMessage).slice(0, 50).join("") || session.id.slice(0, 12);
 }
 
 function isImeKey(event: ReactKeyboardEvent): boolean {
@@ -567,7 +569,9 @@ const SessionRowView = memo(function SessionRowView({
   ].filter(Boolean).join(" ");
 
   if (confirming) {
-    const shortTitle = title.slice(0, DELETE_TITLE_MAX) + (title.length > DELETE_TITLE_MAX ? "…" : "");
+    // Cut by code points, so an emoji at the cut is never shown in half.
+    const titlePoints = Array.from(title);
+    const shortTitle = titlePoints.length > DELETE_TITLE_MAX ? `${titlePoints.slice(0, DELETE_TITLE_MAX).join("")}…` : title;
     return (
       <div
         className={className}
@@ -865,7 +869,7 @@ export function DeleteConfirm({
  * label carries the count for screen readers. Also a project's badge in the
  * project menus (ProjectWorktreePicker), which counts no awaiting.
  */
-export function ActivitySummary({ running, awaiting = 0, unread, t }: { running: number; awaiting?: number; unread: number; t: (key: string) => string }) {
+export function ActivitySummary({ running, awaiting = 0, unread, t }: { running: number; awaiting?: number; unread: number; t: Translate }) {
   if (running === 0 && awaiting === 0 && unread === 0) return null;
   return (
     <span className="session-tree-summary">
@@ -1001,7 +1005,7 @@ const GroupRowView = memo(function GroupRowView({
           title={t("sidebar.newSessionInProject", { name: project.name })}
           onClick={(event) => {
             event.stopPropagation();
-            handlers.current.onGroupNew(project);
+            handlers.current.onGroupNew(project, event.currentTarget);
           }}
         >
           <PlusIcon size={13} />

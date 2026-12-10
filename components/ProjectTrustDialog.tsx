@@ -1,5 +1,6 @@
 "use client";
 
+import type { MessageKey } from "@/lib/i18n/types";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import type {
@@ -85,7 +86,7 @@ export function projectTrustListingFrom(
 }
 
 /** Why the dialog no longer offers Trust: the folder's trust changed since the page read it. */
-function settledTrustNotice(status: ProjectTrustStatus | undefined): string | undefined {
+function settledTrustNotice(status: ProjectTrustStatus | undefined): MessageKey | undefined {
   if (!status) return undefined;
   if (!status.requiresTrust) return "mcp.reason.trust-not-required";
   if (status.trusted) return "trust.alreadyTrusted";
@@ -227,7 +228,7 @@ export function ProjectTrustDialogView({
             height="20"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#f59e0b"
+            stroke="var(--warning)"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -290,7 +291,7 @@ function ProjectTrustError({ error }: { error: ProjectTrustFailure }) {
   const translated = error.reason !== undefined && error.reason !== "internal";
   return (
     <div role="alert" className="project-trust-error">
-      {translated ? t(`mcp.reason.${error.reason}`) : t("trust.trustFailed")}
+      {error.reason !== undefined && error.reason !== "internal" ? t(`mcp.reason.${error.reason}`) : t("trust.trustFailed")}
       {!translated && <code className="project-trust-error-detail">{revealHiddenCharacters(error.error)}</code>}
     </div>
   );

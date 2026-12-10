@@ -555,10 +555,10 @@ test("row CSS stays flat, themed and quiet", () => {
   const colors = new Set((css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).map((color) => color.toLowerCase()));
   for (const color of colors) assert.ok(["#ef4444", "#0891b2", "#d97706", "#f87171", "#fff"].includes(color), `unexpected color ${color}`);
   // Three text colors: content, labels, meta (plus the accent for states,
-  // the errors' red and the delete button's white). No mixes of their own.
+  // the errors' --danger and the delete button's white). No mixes of their own.
   const textColors = new Set([...css.matchAll(/(?:^|[\s;{])color: ([^;]+);/g)].map((match) => match[1]));
   for (const color of textColors) {
-    assert.ok(["var(--text)", "var(--text-muted)", "var(--text-dim)", "var(--accent)", "inherit", "#f87171", "#fff"].includes(color), `unexpected text color ${color}`);
+    assert.ok(["var(--text)", "var(--text-muted)", "var(--text-dim)", "var(--accent)", "inherit", "var(--danger)", "#fff"].includes(color), `unexpected text color ${color}`);
   }
   assert.doesNotMatch(css, /color: color-mix\(in srgb, var\(--text\)/);
 });
@@ -681,4 +681,21 @@ test("the drag ghost is a faded copy of the header", () => {
   assert.match(rule, /\n\s*opacity: 0\.6;/);
   assert.match(rule, /\n\s*pointer-events: none;/);
   assert.doesNotMatch(rule, /\n\s*height:/);
+});
+
+test("delete confirmation never cuts an emoji in half", () => {
+  // 21 letters, then an emoji whose two UTF-16 halves straddle the 22nd place.
+  const html = rowMarkup(render({
+    rows: [sessionRow(session("d", { name: `${"A".repeat(21)}\u{1F680} launch plan` }))],
+    confirmDeleteRootId: "d",
+  }), "session:group:d");
+  assert.match(html, new RegExp(`Delete ${"A".repeat(21)}\u{1F680}\u2026\\?</span>`, "u"));
+  assert.doesNotMatch(html, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+});
+
+test("an unnamed session's title from its first message never ends in half an emoji", () => {
+  // 49 letters, then an emoji whose two UTF-16 halves straddle the 50th place.
+  const title = sessionRowTitle(session("e", { firstMessage: `${"a".repeat(49)}\u{1F680} and the rest` }));
+  assert.equal(title, `${"a".repeat(49)}\u{1F680}`);
+  assert.equal(title.isWellFormed(), true);
 });

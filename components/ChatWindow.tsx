@@ -1,36 +1,66 @@
 "use client";
+import type { Translate } from "@/lib/i18n/types";
 import { registerAbortHandler } from "@/hooks/useKeyboardShortcuts";
 import { isHiddenRelation, SIDE_BOUNDARY_MESSAGE_TYPE } from "@/lib/session-family";
 import Image from "next/image";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { AgentMessage, AssistantContentBlock, AssistantMessage, BashExecutionMessage, BlockingExtensionUiRequest, ExtensionUiRequest, SessionInfo, SessionTreeNode, ToolResultMessage, UserMessage } from "@/lib/types";
+import type {
+  AgentMessage,
+  AssistantContentBlock,
+  AssistantMessage,
+  BashExecutionMessage,
+  BlockingExtensionUiRequest,
+  ExtensionUiRequest,
+  SessionInfo,
+  SessionTreeNode,
+  ToolResultMessage,
+  UserMessage,
+} from "@/lib/types";
 import type { FileLinkTarget } from "@/lib/file-links";
 import { normalizeCustomPanelLines, stripAnsi } from "@/lib/ansi";
 import { toCustomPanelInput } from "@/lib/extension-ui-payload";
 import { splitNoticeLinks, splitNoticeText } from "@/lib/notice-text";
 import { EXTENSION_DIALOG_BASE_WIDTH, fitExtensionDialogWidth } from "@/lib/extension-dialog-fit";
-import { asBracketedPaste, toTerminalKeyData } from "@/lib/terminal-input";
 import { applyTerminalModifiers, terminalExtraKeySequence, type TerminalExtraKey } from "@/lib/terminal-extra-keys";
-import { collapsesProcessDetails, countToolCallBlocks, getDisplayableAssistantBlocks, getTurnAnchors, hasAssistantAnswer, hasTurnRef, isHiddenCustomMessage, splitFinalAssistantBlocks, liveOutputPreview, LIVE_OUTPUT_PREVIEW_LINES, sumCost } from "@/lib/message-display";
+import {
+  collapsesProcessDetails,
+  countToolCallBlocks,
+  getDisplayableAssistantBlocks,
+  getTurnAnchors,
+  hasAssistantAnswer,
+  hasTurnRef,
+  isHiddenCustomMessage,
+  splitFinalAssistantBlocks,
+  liveOutputPreview,
+  LIVE_OUTPUT_PREVIEW_LINES,
+  sumCost,
+} from "@/lib/message-display";
 import { extractTurnWrittenFiles, type WrittenFile } from "@/lib/turn-written-files";
 import { VoiceConversationPanel } from "./VoiceConversationPanel";
 import { getFinalAnswerViews, keepWrittenFiles, type FinalAnswerViews } from "@/lib/turn-views";
 import { formatTurnDuration, getTurnDurationMs } from "@/lib/turn-duration";
-import { collectDroppedItems, dropMentionText, MAX_UPLOAD_TOTAL_BYTES, splitDroppedItems, summarizeNames, uploadFiles, uploadTotalBytes, type DroppedItem } from "@/lib/file-upload-client";
-import { formatImageBytes } from "@/lib/model-image-limits";
+import type { DroppedItem } from "@/lib/file-upload-client";
+import { attachFilesToChat, dropIntoChat, type ChatDropTarget } from "@/lib/chat-drop";
 import type { SessionReferenceTarget } from "@/lib/session-reference-target";
 import { MessageView } from "./MessageView";
 import { MarkdownBody } from "./MarkdownBody";
-import { ChatInput, getUserMessageDraftImages, getUserMessageText, type ChatInputHandle } from "./ChatInput";
+import { ChatInput, type ChatInputHandle } from "./ChatInput";
+import { getUserMessageDraftImages, getUserMessageText } from "@/lib/composer-images";
 import { DirectoryPicker } from "./DirectoryPicker";
 import { ChatMinimap, useMessageRefs } from "./ChatMinimap";
 import { QuoteSelectionPopover } from "./QuoteSelectionPopover";
-import { ExtensionStatusBar } from "./ExtensionStatusBar";
+import { ExtensionHeader, ExtensionStatusBar } from "./ExtensionStatusBar";
 import { AnsiText } from "./AnsiText";
 import { TerminalExtraKeys, useTerminalExtraKeysVisible, useTerminalModifiers } from "./TerminalExtraKeys";
+import { CustomUiKeyInput } from "./CustomUiKeyInput";
+import { createLongLivedUiFeed, type LongLivedUiFeed } from "@/lib/long-lived-ui-feed";
+import { createChatToolbarFeed, type ChatToolbarFeed } from "@/lib/chat-toolbar-feed";
+import { PluginUiCard, showsPluginUiCard } from "./PluginUiCard";
 import { useI18n } from "@/hooks/useI18n";
 import { phaseLabel } from "@/lib/chat-phase-label";
-import { useAgentSession, type AgentEndInfo, type NewSessionChoices, type NoticeItem } from "@/hooks/useAgentSession";
+import { useAgentSession, type AgentEndInfo, type NewSessionChoices } from "@/hooks/useAgentSession";
+import { useTranscriptScroll, type TranscriptScroll } from "@/hooks/useTranscriptScroll";
+import type { NoticeItem } from "@/lib/notice-queue";
 import { selectHasStreamingContent, selectIsStreaming, selectStreamingMessage, useStreamingSelector } from "@/hooks/useStreamingSelector";
 import type { StreamingStore } from "@/lib/streaming-message";
 import { streamRateKey } from "@/lib/stream-token-rate";
@@ -38,7 +68,6 @@ import { useDragDrop } from "@/hooks/useDragDrop";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useScrollbarVisibility } from "@/hooks/useScrollbarVisibility";
 import { useSkipOffscreenRows } from "@/hooks/useSkipOffscreenRows";
-import type { SessionStatsInfo } from "@/lib/pi-types";
 import type { DebugClientSession } from "@/lib/debug-types";
 import type { AppUpdateResponse } from "@/lib/api-types";
 import type { ToolEntry } from "@/lib/tool-presets";
@@ -49,10 +78,12 @@ import { findChatScrollAnchor, type ChatScrollPosition } from "@/lib/chat-scroll
 import { claimDoneChime, DONE_CHIME_SAME_EVENT_MS } from "@/lib/done-chime";
 import {
   captureScrollDistance,
-  getNextVisibleCount,
+  forgetRequestedCursor,
   getPromptAnchorSpacerHeight,
   getVisibleRenderWindow,
   isScrollAtTail,
+  loadOlderHistoryPage,
+  onHistorySentinel,
   restoreScrollTop,
   VISIBLE_PAGE_SIZE,
 } from "@/lib/chat-lazy-load";
@@ -86,17 +117,19 @@ interface Props {
   onSideSession?: (session: SessionInfo, prompt: string | null) => void;
   modelsRefreshKey?: number;
   chatInputRef?: React.RefObject<ChatInputHandle | null>;
-  onBranchDataChange?: (tree: SessionTreeNode[], activeLeafId: string | null, onLeafChange: (leafId: string | null) => void, locked: boolean) => void;
-  onSystemPromptChange?: (prompt: string | null) => void;
-  onSystemToolsChange?: (tools: ToolEntry[] | null) => void;
-  onSystemInfoLoaderChange?: (loader: (() => Promise<void>) | null) => void;
-  /** Registers the debug panel's read-only reader of this chat's stream and lease. */
-  onDebugSnapshotReaderChange?: (reader: (() => DebugClientSession) | null) => void;
-  onSessionStatsChange?: (stats: SessionStatsInfo | null) => void;
+  /**
+   * The main chat's side of the page's toolbar (branches, system prompt and tools, session info
+   * and usage, the debug panel's reader); null once this chat unmounts.
+   */
+  onToolbarFeed?: (feed: ChatToolbarFeed | null) => void;
+  /**
+   * The main chat's long-lived custom UIs (a game a command opened), for the right panel's tabs;
+   * null once this chat unmounts. A panel chat keeps its own in the floating extension panel.
+   */
+  onLongLivedUiFeed?: (feed: LongLivedUiFeed | null) => void;
   onSessionStatsPanelOpen?: () => void;
   /** Opens Settings on a section: a bare `/mcp` that pi's built-in MCP extension owns opens Settings › MCP. */
   onOpenSettings?: (section: SettingsSection) => void;
-  onContextUsageChange?: (usage: { percent: number | null; contextWindow: number; tokens: number | null } | null) => void;
   onOpenFile?: (filePath: string, target?: FileLinkTarget) => void;
   /** Files dropped onto the chat were written into the working directory. */
   onFilesUploaded?: () => void;
@@ -215,7 +248,7 @@ function getUserInputText(message: AgentMessage): string | null {
   return text.length > 0 ? text : null;
 }
 
-function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, cacheMisses, defaultExpanded = false, reveal = false, children, t }: { messageCount: number; toolCallCount: number; durationMs?: number; cost?: number; cacheMisses?: CacheMissSummary; defaultExpanded?: boolean; reveal?: boolean; children: ReactNode; t: (key: string, params?: Record<string, string | number>) => string }) {
+function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, cacheMisses, defaultExpanded = false, reveal = false, children, t }: { messageCount: number; toolCallCount: number; durationMs?: number; cost?: number; cacheMisses?: CacheMissSummary; defaultExpanded?: boolean; reveal?: boolean; children: ReactNode; t: Translate }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   useLayoutEffect(() => {
     if (reveal) setExpanded(true);
@@ -270,11 +303,29 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
   );
 }
 
-export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, newSessionContextBar, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, onSideSession, modelsRefreshKey, chatInputRef, onBranchDataChange, onSystemPromptChange, onSystemToolsChange, onSystemInfoLoaderChange, onDebugSnapshotReaderChange, onSessionStatsChange, onSessionStatsPanelOpen, onOpenSettings, onContextUsageChange, onOpenFile, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
+/** Whether this page has already put the caret in the main composer once (#1973). */
+let composerFocusedOnPageLoad = false;
+
+export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, newSessionContextBar, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, onSideSession, modelsRefreshKey, chatInputRef, onToolbarFeed, onLongLivedUiFeed, onSessionStatsPanelOpen, onOpenSettings, onOpenFile, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
   const [voiceCallKey, setVoiceCallKey] = useState<string | null>(null);
   const completionNotificationsEnabled = !isHiddenRelation(session?.relation);
+
+  // A page load puts the caret in the main composer once it renders, as pi's TUI editor has
+  // the keys from the start (#1973). Once per page: a session opened later from the sidebar
+  // leaves focus where it was, and a new session focuses its own composer (#1313). Not on a
+  // phone or tablet, whose keyboard would cover the page, nor over focus already moved.
+  useEffect(() => {
+    if (panel || composerFocusedOnPageLoad || !chatInputRef?.current) return;
+    composerFocusedOnPageLoad = true;
+    if (isMobile || window.matchMedia?.("(pointer: coarse)").matches) return;
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      chatInputRef.current?.focus();
+    });
+  });
 
   // Wrap onAgentEnd to play the completion sound. This is more reliable than
   // wrapping handleAgentEventRef because useAgentSession overwrites that ref
@@ -303,6 +354,29 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     return position && !position.atBottom ? position : null;
   });
   const [restoreAnchorReady, setRestoreAnchorReady] = useState(false);
+  // The session hook runs before the transcript's scroll (which reads its messages), so it
+  // reaches the scroll through this ref: both calls come from events, after the first commit.
+  const transcriptScrollRef = useRef<TranscriptScroll | null>(null);
+  const anchorSentPrompt = useCallback(() => transcriptScrollRef.current?.anchorPrompt(), []);
+  const followStreamOutput = useCallback(() => transcriptScrollRef.current?.followLiveOutput(), []);
+  // The page's toolbar reads this chat through one feed (lib/chat-toolbar-feed.ts): the session
+  // hook's reports go into it, and AppShell subscribes to it.
+  const [toolbarFeed] = useState(createChatToolbarFeed);
+  const [toolbarReports] = useState(() => ({
+    onBranchDataChange: (tree: SessionTreeNode[], activeLeafId: string | null, onLeafChange: (leafId: string | null) => void, locked: boolean) => {
+      toolbarFeed.setActions({ changeLeaf: onLeafChange });
+      toolbarFeed.set({ branchTree: tree, branchActiveLeafId: activeLeafId, branchSwitchLocked: locked });
+    },
+    onSystemPromptChange: (prompt: string | null) => toolbarFeed.set({ systemPrompt: prompt }),
+    onSystemToolsChange: (tools: ToolEntry[] | null) => toolbarFeed.set({ systemTools: tools }),
+    onSystemInfoLoaderChange: (loader: (() => Promise<void>) | null) => toolbarFeed.setActions({ loadSystemInfo: loader ?? undefined }),
+    onDebugSnapshotReaderChange: (reader: (() => DebugClientSession) | null) => toolbarFeed.setActions({ readDebugSnapshot: reader ?? undefined }),
+  }));
+  useEffect(() => {
+    if (!onToolbarFeed) return;
+    onToolbarFeed(toolbarFeed);
+    return () => onToolbarFeed(null);
+  }, [toolbarFeed, onToolbarFeed]);
 
   const {
     loading, error, messages, activeToolResults, toolClocks, entryIds, messageKeys, liveUserEntryIds, historyCursor, hasEarlierMessages, earlierTurnCount, streamingStore,
@@ -310,8 +384,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     retryInfo, contextUsage, forkingEntryId,
     isCompacting, compactError, compactResult, displayModel: displayModelValue, modelSwitching, sessionStats,
     slashCommands, slashCommandsLoading, queuedMessages,
-    notices, extensionDialog, waitingExtensionDialogCount, extensionCustomUi, waitingExtensionCustomUiCount, extensionStatuses, extensionWidgets, respondToExtensionUi, sendExtensionCustomInput, setNoticePaused, addNotice,
-    webCardWaits, webCardsRevision, answerWebCard, fallBackWebCard,
+    notices, extensionDialog, waitingExtensionDialogCount, waitingCustomUis, longLivedCustomUis, extensionStatuses, extensionWidgets, extensionFooter, extensionHeader, respondToExtensionUi, sendExtensionCustomInput, setNoticePaused, addNotice,
+    webCardWaits, webCardFallbacks, webCardsRevision, answerWebCard, messageWebCard, fallBackWebCard, commandSessionId,
     isAutoModelSelection,
     isAutoThinkingSelection,
     defaultModel,
@@ -319,22 +393,35 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     agentPhase,
     isNew,
     editEntryId,
-    showScrollToBottom,
-    sessionIdRef, scrollContainerRef,
-    lastUserMsgRef, promptAnchorActive,
+    sessionIdRef, agentRunningRef,
     handleSend, handleAbort, startSideChat, handleFork, forkIntoCwd, handleEditContent, cancelEdit, handleModelChange,
     handleCompact, handleSteer, handleFollowUp, handlePromptWithStreamingBehavior, handleAbortCompaction,
     dismissCompactError,
     handleRecallQueue,
     handleBuiltinSlashCommand,
     ensureLiveSession,
-    handleToolPresetChange, handleThinkingLevelChange, handleSetDefaultModel, handleSetDefaultThinkingLevel, loadSlashCommands, requestArgumentCompletions, loadAllModels, scrollUserMsgToTop,
-    loadContext, activeLeafId, scrollToBottom, scrollToMessage,
+    handleToolPresetChange, handleThinkingLevelChange, handleSetDefaultModel, handleSetDefaultThinkingLevel, loadSlashCommands, requestArgumentCompletions, loadAllModels,
+    loadContext, activeLeafId,
   } = useAgentSession({
     session, sessionRunning, newSessionCwd, newSessionDraftKey, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd: wrappedOnAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, onSideSession,
-    modelsRefreshKey, chatInputRef, onBranchDataChange, onSystemPromptChange, onSystemToolsChange, onSystemInfoLoaderChange, onSessionStatsPanelOpen,
-    onOpenSettings, onDebugSnapshotReaderChange, t,
+    modelsRefreshKey, chatInputRef, onSessionStatsPanelOpen, onOpenSettings, t,
+    ...toolbarReports,
+    onPromptSent: anchorSentPrompt,
+    onStreamOutput: followStreamOutput,
+  });
+  const transcriptScroll = useTranscriptScroll({
+    messageCount: messages.length,
+    loading,
+    agentRunning,
+    agentRunningRef,
     deferInitialScroll: Boolean(pendingScrollRestore),
+  });
+  const {
+    scrollContainerRef, lastUserMsgRef, showScrollToBottom, promptAnchorActive,
+    scrollToBottom, scrollToLatest, scrollToMessage, scrollUserMsgToTop,
+  } = transcriptScroll;
+  useLayoutEffect(() => {
+    transcriptScrollRef.current = transcriptScroll;
   });
   // A call needs something to hand pi's work to: the open session, or this fresh
   // composer's draft key until its first question to pi creates the session.
@@ -349,7 +436,6 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       return null;
     }
   }, [addNotice, ensureLiveSession]);
-
   // Only whether a reply is streaming and has content yet: the chunks themselves
   // re-render StreamingReply alone.
   const isStreaming = useStreamingSelector(streamingStore, selectIsStreaming);
@@ -359,6 +445,33 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   // An extension's dialog, panel or claimed web card waits on the person. In pi's TUI it holds the
   // keys meanwhile, so Esc is its own (cancel, or a long-lived component's own use) and never
   // reaches the editor's interrupt. Esc outside it here stops nothing; Stop still does.
+  // A long-lived UI opens in a right-panel tab beside the main chat; a panel chat has no
+  // panel of its own, so it shows them in the floating extension panel after the waiting ones.
+  const floatingCustomUis = useMemo(
+    () => panel ? [...waitingCustomUis, ...longLivedCustomUis] : waitingCustomUis,
+    [panel, waitingCustomUis, longLivedCustomUis],
+  );
+  const extensionCustomUi = floatingCustomUis[0] ?? null;
+  const waitingExtensionCustomUiCount = Math.max(0, floatingCustomUis.length - 1);
+  const customUiHandlersRef = useRef({ input: sendExtensionCustomInput, answer: answerWebCard, message: messageWebCard, fallBack: fallBackWebCard });
+  customUiHandlersRef.current = { input: sendExtensionCustomInput, answer: answerWebCard, message: messageWebCard, fallBack: fallBackWebCard };
+  const [longLivedUiFeed] = useState(() => createLongLivedUiFeed({
+    input: (request, data) => customUiHandlersRef.current.input(request, data),
+    answer: (requestId, value) => customUiHandlersRef.current.answer(requestId, value),
+    message: (requestId, message) => customUiHandlersRef.current.message(requestId, message),
+    fallBack: (requestId) => customUiHandlersRef.current.fallBack(requestId),
+  }));
+  useEffect(() => {
+    if (!panel) longLivedUiFeed.set(longLivedCustomUis);
+  }, [panel, longLivedUiFeed, longLivedCustomUis]);
+  useEffect(() => {
+    if (!panel) longLivedUiFeed.setCards({ sessionId: commandSessionId, fallbacks: webCardFallbacks });
+  }, [panel, longLivedUiFeed, commandSessionId, webCardFallbacks]);
+  useEffect(() => {
+    if (panel || !onLongLivedUiFeed) return;
+    onLongLivedUiFeed(longLivedUiFeed);
+    return () => onLongLivedUiFeed(null);
+  }, [panel, longLivedUiFeed, onLongLivedUiFeed]);
   const extensionUiWaiting = Boolean(extensionDialog || extensionCustomUi || webCardWaits.size > 0);
   // The new session starts with the forked message in its composer, ready to send again or change.
   const forkFromMessage = useCallback((entryId: string, message: UserMessage) => {
@@ -449,19 +562,13 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   const searchHistoryRef = useRef({ entryIds, historyCursor, hasEarlierMessages });
   searchHistoryRef.current = { entryIds, historyCursor, hasEarlierMessages };
   // The cursor of the older page asked for last, kept until the next cursor
-  // renders: the page lands, and loadingOlderRef clears, a moment before that
-  // render, and an observer report in between still holds this cursor.
+  // renders (loadOlderHistoryPage() in lib/chat-lazy-load.ts).
   const requestedCursorRef = useRef<string | null>(null);
-  const loadOlderPage = useCallback(async (sid: string, before: string, options?: { tail?: number; signal?: AbortSignal }) => {
-    requestedCursorRef.current = before;
-    const context = await loadContext(sid, activeLeafId, before, options);
-    // Nothing landed, so the same page may be asked for again.
-    if (!context && requestedCursorRef.current === before) requestedCursorRef.current = null;
-    return context;
-  }, [activeLeafId, loadContext]);
+  const loadOlderPage = useCallback((sid: string, before: string, options?: { tail?: number; signal?: AbortSignal }) => (
+    loadOlderHistoryPage(requestedCursorRef, before, () => loadContext(sid, activeLeafId, before, options))
+  ), [activeLeafId, loadContext]);
   useEffect(() => {
-    // A reloaded history can come back to a cursor asked for before.
-    if (historyCursor !== requestedCursorRef.current) requestedCursorRef.current = null;
+    forgetRequestedCursor(requestedCursorRef, historyCursor);
   }, [historyCursor]);
 
   useLayoutEffect(() => {
@@ -615,32 +722,17 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     const container = scrollContainerRef.current;
     if (!sentinel || !container) return;
     const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries[0]?.isIntersecting) return;
-        // Skip while a page is already loading.
-        if (loadingOlderRef.current) return;
-        if (!hasEarlierMessages) {
-          // Everything is loaded, yet the sentinel shows: the messages render as
-          // more rows than the window holds (an answer and its thinking are
-          // two), so widen the window. The observer is renewed with it, in case
-          // the sentinel stays in view.
-          prevScrollDistanceRef.current = captureScrollDistance(container.scrollHeight, container.scrollTop);
-          setVisibleCount((current) => getNextVisibleCount(current));
-          return;
-        }
-        // Fetch the previous page from the server and prepend it (loadContext
-        // handles prepend + scroll anchoring).
-        const oldestId = historyCursor;
-        // Its page already landed; the next cursor has not rendered yet.
-        if (!oldestId || oldestId === requestedCursorRef.current) return;
-        const sid = session?.id ?? sessionIdRef.current;
-        if (!sid) return;
-        loadingOlderRef.current = true;
-        prevScrollDistanceRef.current = captureScrollDistance(container.scrollHeight, container.scrollTop);
-        void loadOlderPage(sid, oldestId).finally(() => {
-          loadingOlderRef.current = false;
-        });
-      },
+      (entries) => onHistorySentinel(entries, {
+        container,
+        loadingOlderRef,
+        prevScrollDistanceRef,
+        requestedCursorRef,
+        hasEarlierMessages,
+        historyCursor,
+        sessionId: () => session?.id ?? sessionIdRef.current,
+        setVisibleCount,
+        loadOlderPage,
+      }),
       { root: container, threshold: 0 }
     );
     observer.observe(sentinel);
@@ -662,7 +754,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     container.scrollTop = restoreScrollTop(container.scrollHeight, prevScrollDistanceRef.current);
     prevScrollDistanceRef.current = null;
   }, [visibleCount, scrollContainerRef]);
-  // Push session stats up to AppShell for the top bar.
+  // Session stats for the toolbar's usage and Session info.
   // Compare scalar fields to avoid loops from new object identity each render.
   const statsKey = sessionStats
     ? [
@@ -686,86 +778,37 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   const sessionStatsRef = useRef(sessionStats);
   sessionStatsRef.current = sessionStats;
   useEffect(() => {
-    onSessionStatsChange?.(sessionStatsRef.current);
-  }, [statsKey, onSessionStatsChange]);
-  useEffect(() => () => { onSessionStatsChange?.(null); }, [onSessionStatsChange]);
+    toolbarFeed.set({ sessionStats: sessionStatsRef.current });
+  }, [statsKey, toolbarFeed]);
 
-  // Push context usage up to AppShell as well.
+  // Context usage, for the toolbar as well.
   const ctxKey = contextUsage
     ? `${contextUsage.percent ?? "null"}|${contextUsage.contextWindow}|${contextUsage.tokens ?? "null"}`
     : null;
   const contextUsageRef = useRef(contextUsage);
   contextUsageRef.current = contextUsage;
   useEffect(() => {
-    onContextUsageChange?.(contextUsageRef.current);
-  }, [ctxKey, onContextUsageChange]);
-  useEffect(() => () => { onContextUsageChange?.(null); }, [onContextUsageChange]);
+    toolbarFeed.set({ contextUsage: contextUsageRef.current });
+  }, [ctxKey, toolbarFeed]);
 
-  // Images attach to the prompt. Other files and folders go through the file
-  // explorer's upload into the working directory, never replacing a file
-  // already there, and come back as @mentions (a folder as `@folder/`). The
-  // composer's attach button takes the same path, for phones that cannot drop files.
-  const uploadDroppedItems = useCallback(async (dropped: DroppedItem[]) => {
-    const cwd = session?.cwd ?? newSessionCwd;
-    if (!cwd) {
-      addNotice({ type: "warning", message: t("chat.dropNeedsCwd") });
-      return;
-    }
-    const names = (list: string[]) => summarizeNames(list, (count) => t("files.moreNames", { count }));
-    try {
-      const { items, empty, failed } = await collectDroppedItems(dropped);
-      if (failed.length > 0) {
-        addNotice({ type: "error", message: t("chat.dropFailed", { message: names(failed.map((item) => `${item.name}: ${item.error}`)) }) });
-      }
-      if (empty.length > 0) addNotice({ type: "warning", message: t("files.folderEmpty", { names: empty.join(", ") }) });
-      if (items.length === 0) return;
-      const total = uploadTotalBytes(items);
-      if (total > MAX_UPLOAD_TOTAL_BYTES) {
-        addNotice({ type: "error", message: t("files.uploadTooLarge", { size: formatImageBytes(total), limit: formatImageBytes(MAX_UPLOAD_TOTAL_BYTES) }) });
-        return;
-      }
-      const { status, data } = await uploadFiles(cwd, items, "skip");
-      if (status !== 200 && status !== 207) throw new Error(data.error ?? `HTTP ${status}`);
-      const uploaded = data.uploaded ?? [];
-      const skipped = data.skipped ?? [];
-      const mentions = dropMentionText(items, [...uploaded, ...skipped]);
-      if (mentions) chatInputRef?.current?.insertText(mentions);
-      if (uploaded.length > 0) {
-        addNotice({ type: "success", message: t("chat.dropUploaded", { count: uploaded.length }) });
-        onFilesUploaded?.();
-      }
-      if (skipped.length > 0) {
-        addNotice({ type: "warning", message: t("chat.dropAlreadyExists", { names: names(skipped) }) });
-      }
-      const errors = data.errors ?? [];
-      if (errors.length > 0) {
-        addNotice({ type: "error", message: t("chat.dropFailed", { message: names(errors.map((failure) => `${failure.name}: ${failure.error}`)) }) });
-      }
-    } catch (uploadError) {
-      addNotice({ type: "error", message: t("chat.dropFailed", { message: errorMessage(uploadError) }) });
-    }
-  }, [addNotice, chatInputRef, newSessionCwd, onFilesUploaded, session?.cwd, t]);
+  // Images attach to the prompt; other files and folders are uploaded into the
+  // working directory and mentioned (lib/chat-drop.ts). The composer's attach
+  // button takes the same path, for phones that cannot drop files.
+  const dropTarget = useMemo<ChatDropTarget>(() => ({
+    cwd: session?.cwd ?? newSessionCwd,
+    composerRef: chatInputRef,
+    addNotice,
+    t,
+    onFilesUploaded,
+  }), [addNotice, chatInputRef, newSessionCwd, onFilesUploaded, session?.cwd, t]);
 
   const onDrop = useCallback((items: DroppedItem[], session?: SessionReferenceTarget, mention?: string) => {
-    // A dragged session row quotes it: it joins the composer as a chip and its
-    // token is written when the message is sent (#1716).
-    if (session) {
-      chatInputRef?.current?.addSessionReference(session);
-      return;
-    }
-    // A dragged explorer row: its @ mention, as the row's Mention button inserts it.
-    if (mention) {
-      chatInputRef?.current?.insertText(mention);
-      return;
-    }
-    const { images, uploads } = splitDroppedItems(items);
-    if (images.length > 0) chatInputRef?.current?.addImages(images);
-    if (uploads.length > 0) void uploadDroppedItems(uploads);
-  }, [chatInputRef, uploadDroppedItems]);
+    dropIntoChat(items, dropTarget, session, mention);
+  }, [dropTarget]);
 
   const onAttachFiles = useCallback((files: File[]) => {
-    onDrop(files.map((file) => ({ kind: "file", file })));
-  }, [onDrop]);
+    attachFilesToChat(files, dropTarget);
+  }, [dropTarget]);
 
   const { isDragOver, handleDragEnter, handleDragOver, handleDragLeave, handleDrop } = useDragDrop(onDrop);
 
@@ -807,6 +850,37 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
 
   const isEmptyNew = isNew && messages.length === 0 && !isStreaming && !sessionBusy;
   useScrollbarVisibility(scrollContainerRef, Boolean(session?.id) || !isEmptyNew);
+  // The transcript reserves its scrollbar's room on the right (scrollbar-gutter:
+  // stable), so its column centres in a box that much narrower than the
+  // composer's. Its width depends on the browser (Chromium's styled 10px, 6px
+  // on a coarse pointer, Firefox's native one, which zoom resizes, none for an
+  // overlay scrollbar), so it is measured into --chat-scrollbar for the
+  // composer and the scroll-to-bottom button to centre on the same box (#1991).
+  // The container has no side padding or border: its border box less its
+  // content box is the gutter, fractional where zoom makes it so.
+  const chatRootRef = useRef<HTMLDivElement | null>(null);
+  const transcriptShown = !loading && !error && !isEmptyNew;
+  useLayoutEffect(() => {
+    const root = chatRootRef.current;
+    const container = scrollContainerRef.current;
+    if (!transcriptShown || !root || !container || typeof ResizeObserver === "undefined") return;
+    let width: string | null = null;
+    const observer = new ResizeObserver(([entry]) => {
+      const border = entry?.borderBoxSize?.[0]?.inlineSize;
+      const content = entry?.contentBoxSize?.[0]?.inlineSize;
+      // A hidden tab has no box to measure; keep the last width.
+      if (!border || content === undefined) return;
+      const next = `${Math.max(0, border - content)}px`;
+      if (next === width) return;
+      width = next;
+      root.style.setProperty("--chat-scrollbar", next);
+    });
+    observer.observe(container);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--chat-scrollbar");
+    };
+  }, [scrollContainerRef, transcriptShown]);
   const messageCwd = session?.cwd ?? newSessionCwd ?? undefined;
   const webCardSessionId = session?.id;
   const webCards = useWebCards(webCardSessionId, messageCwd, webCardsRevision);
@@ -1002,6 +1076,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   return (
     <WebCardContext.Provider value={webCardContext}>
     <div
+      ref={chatRootRef}
       className="chat-content relative flex h-full min-w-0 flex-col overflow-hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       onDragEnter={handleDragEnter}
@@ -1074,7 +1149,15 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           <ExtensionDialog key={extensionDialog.id} request={extensionDialog} waitingCount={waitingExtensionDialogCount} onRespond={respondToExtensionUi} />
         )}
         {extensionCustomUi && (
-          <ExtensionCustomPanel key={extensionCustomUi.id} request={extensionCustomUi} waitingCount={waitingExtensionCustomUiCount} onInput={sendExtensionCustomInput} />
+          <ExtensionCustomPanel
+            key={extensionCustomUi.id}
+            request={extensionCustomUi}
+            waitingCount={waitingExtensionCustomUiCount}
+            onInput={sendExtensionCustomInput}
+            card={commandSessionId && showsPluginUiCard(extensionCustomUi, webCardFallbacks)
+              ? { sessionId: commandSessionId, onAnswer: answerWebCard, onMessage: messageWebCard, onFallBack: fallBackWebCard }
+              : null}
+          />
         )}
         {!isEmptyNew && <>
         <div
@@ -1088,6 +1171,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
         >
           <div style={{ minWidth: 0, padding: `0 ${CHAT_COLUMN_PADDING}px` }}>
             <div ref={messageContentRef} style={{ width: "100%", minWidth: 0, maxWidth: "var(--chat-content-max-width, 820px)", margin: "0 auto" }}>
+            {/* An extension's header stands where pi's does: above the session's first message. */}
+            {!hasEarlierMessages && <ExtensionHeader lines={extensionHeader} />}
             {(() => {
               let lastUserIdx = -1;
               for (let i = messages.length - 1; i >= 0; i--) {
@@ -1380,16 +1465,23 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             </div>
           </div>
         </div>
-        {isMobile || pendingScrollRestore ? null : (
-          <ChatMinimap
-            messages={messages}
-            getStreamingMessage={getStreamingMessage}
-            scrollContainer={scrollContainerRef}
-            messageRefs={messageRefs}
-            onRevealHistory={revealHistoryForMinimap}
-            turnsBefore={earlierTurnCount}
-            turnAnchors={turnAnchors}
-          />
+        {/* The minimap's room is kept while it hides (a transcript that does
+            not scroll yet, a scroll restore): the column stays put when it
+            shows, and the composer's 52px keeps matching it (#1991). */}
+        {isMobile ? null : (
+          <div style={{ display: "flex", width: CHAT_MINIMAP_WIDTH, flexShrink: 0 }}>
+            {pendingScrollRestore ? null : (
+              <ChatMinimap
+                messages={messages}
+                getStreamingMessage={getStreamingMessage}
+                scrollContainer={scrollContainerRef}
+                messageRefs={messageRefs}
+                onRevealHistory={revealHistoryForMinimap}
+                turnsBefore={earlierTurnCount}
+                turnAnchors={turnAnchors}
+              />
+            )}
+          </div>
         )}
         </>}
       </div>
@@ -1409,7 +1501,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               position: "absolute",
               bottom: "100%",
               left: 0,
-              right: isMobile ? 0 : CHAT_MINIMAP_WIDTH,
+              // Centred over the transcript's column: the minimap and the scrollbar's gutter stay out.
+              right: `calc(${isMobile ? 0 : CHAT_MINIMAP_WIDTH}px + var(--chat-scrollbar, 0px))`,
               display: "flex",
               justifyContent: "center",
               paddingBottom: 10,
@@ -1422,7 +1515,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               className={`chat-scroll-to-bottom${showScrollToBottom && !pendingScrollRestore ? " is-visible" : ""}`}
               title={t("chat.scrollToLatest")}
               aria-label={t("chat.scrollToLatest")}
-              onClick={() => scrollToBottom("smooth")}
+              onClick={scrollToLatest}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 5v14M5 12l7 7 7-7" />
@@ -1439,7 +1532,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           <div className="new-session-hero" style={{ paddingLeft: 16, paddingRight: isMobile ? 16 : 52 }}>
             <div className="new-session-hero-inner" style={{ maxWidth: "var(--chat-content-max-width, 820px)" }}>
               <div className="new-session-brand">
-                <Image src="/icons/apple-touch-icon.png" width={40} height={40} alt="" priority className="new-session-logo" />
+                <Image src="/icons/icon-192.png" width={40} height={40} alt="" priority className="new-session-logo" />
                 <div className="new-session-brand-text">
                   <span className="new-session-brand-name">Pi Web</span>
                   <span className="new-session-meta">
@@ -1458,6 +1551,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
         <ExtensionStatusBar
           statuses={extensionStatuses}
           widgets={extensionWidgets}
+          footer={extensionFooter}
           onCommand={handleSend}
           commandsDisabled={sessionBusy}
         />
@@ -1548,11 +1642,11 @@ function NoticeShelf({ notices, floating = false, onPauseChange }: { notices: No
     >
       {notices.map((notice, index) => {
         const color = notice.type === "error"
-          ? "#ef4444"
+          ? "var(--danger)"
           : notice.type === "warning"
-            ? "#d97706"
+            ? "var(--warning)"
             : notice.type === "success"
-              ? "#10b981"
+              ? "var(--success)"
               : "var(--accent)";
         return (
           <div
@@ -2078,15 +2172,22 @@ export function ExtensionCustomPanel({
   request,
   waitingCount,
   onInput,
+  card,
 }: {
   request: ExtensionCustomRequest;
   /** Further custom panels queued behind this one; each opens after this one closes. */
   waitingCount: number;
   onInput: (request: ExtensionCustomRequest, data: string) => void;
+  /** The command's web card draws the request instead of its TUI lines (ADR 0008). */
+  card: {
+    sessionId: string;
+    onAnswer: (requestId: string, value: unknown) => void;
+    onMessage: (requestId: string, message: unknown) => void;
+    onFallBack: (requestId: string) => void;
+  } | null;
 }) {
   const { t } = useI18n();
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const composingRef = useRef(false);
   const [collapsed, setCollapsed] = useState(false);
   const [full, setFull] = useState(false);
   /** A phone gets the frame at full height: the desktop canvas would overflow it, and a
@@ -2109,8 +2210,8 @@ export function ExtensionCustomPanel({
 
   useEffect(() => {
     // A page wants the click, not a hidden textarea: only ANSI panels grab focus.
-    if (!collapsed && !request.html) inputRef.current?.focus();
-  }, [collapsed, request.html]);
+    if (!collapsed && !request.html && !card) inputRef.current?.focus();
+  }, [card, collapsed, request.html]);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 640px)");
@@ -2187,7 +2288,7 @@ export function ExtensionCustomPanel({
         role="dialog"
         className="extension-custom-panel motion-open-dialog"
         onClick={(event) => {
-          if (!(event.target as HTMLElement).closest("button")) inputRef.current?.focus();
+          if (!card && !(event.target as HTMLElement).closest("button")) inputRef.current?.focus();
         }}
         style={{
           pointerEvents: "auto",
@@ -2207,12 +2308,20 @@ export function ExtensionCustomPanel({
                 maxWidth: "100%",
                 maxHeight: "100%",
               }
-            : {
-                width: "max-content",
-                minWidth: "min(920px, 100%)",
-                maxWidth: "100%",
-                maxHeight: "min(760px, 100%)",
-              }),
+            : card
+              ? {
+                  // A card lays itself out in the usual width.
+                  width: "min(920px, 100%)",
+                  minWidth: "min(920px, 100%)",
+                  maxWidth: "100%",
+                  maxHeight: "min(760px, 100%)",
+                }
+              : {
+                  width: "max-content",
+                  minWidth: "min(920px, 100%)",
+                  maxWidth: "100%",
+                  maxHeight: "min(760px, 100%)",
+                }),
           display: "flex",
           flexDirection: "column",
           border: "1px solid var(--border)",
@@ -2223,54 +2332,7 @@ export function ExtensionCustomPanel({
           outline: "none",
         }}
       >
-        <textarea
-          ref={inputRef}
-           aria-label={t("chat.extensionInput")}
-          autoCapitalize="off"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          onKeyDown={(event) => {
-            if (composingRef.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-            const data = toTerminalKeyData(event);
-            if (!data) return;
-            event.preventDefault();
-            event.stopPropagation();
-            sendTyped(data);
-          }}
-          onInput={(event) => {
-            if (composingRef.current || event.nativeEvent.isComposing) return;
-            const text = event.currentTarget.value;
-            event.currentTarget.value = "";
-            if (text) sendTyped(text);
-          }}
-          onCompositionStart={() => {
-            composingRef.current = true;
-          }}
-          onCompositionEnd={(event) => {
-            composingRef.current = false;
-            const input = event.currentTarget;
-            queueMicrotask(() => {
-              const text = input.value;
-              input.value = "";
-              if (text) sendTyped(text);
-            });
-          }}
-          onPaste={(event) => {
-            event.preventDefault();
-            const text = event.clipboardData.getData("text");
-            if (text) sendTyped(asBracketedPaste(text));
-          }}
-          style={{
-            position: "absolute",
-            width: 1,
-            height: 1,
-            padding: 0,
-            border: 0,
-            opacity: 0,
-            pointerEvents: "none",
-          }}
-        />
+        {!card && <CustomUiKeyInput ref={inputRef} onData={sendTyped} />}
         <div style={{ flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 12px", borderBottom: "1px solid var(--border)" }}>
            <div style={{ color: "var(--text)", fontSize: 13, fontWeight: 650 }}>{t("chat.extensionPanel")}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -2323,7 +2385,17 @@ export function ExtensionCustomPanel({
               </svg>
             </button>
             <button
-              onClick={() => onInput(request, "\x03")}
+              // A card closes as its own cancel() would. A TUI component gets Esc: pi's cancel key,
+              // the one extensions listen for (pi-system-prompt closes on Esc or q, not Ctrl+C).
+              // One that ignores it stays open, so its keys go back to it.
+              onClick={() => {
+                if (card) {
+                  card.onAnswer(request.id, undefined);
+                  return;
+                }
+                onInput(request, "\x1b");
+                inputRef.current?.focus();
+              }}
               style={{
                 padding: "5px 9px",
                 borderRadius: 6,
@@ -2345,25 +2417,36 @@ export function ExtensionCustomPanel({
             title={t("chat.extensionPanel")}
             style={{ flex: 1, minHeight: 0, width: "100%", border: "none", background: "#ffffff" }}
           />
+        ) : card ? (
+          <div style={{ minHeight: 0, overflow: "auto" }}>
+            <PluginUiCard
+              sessionId={card.sessionId}
+              request={request}
+              title={summary || t("chat.extensionPanel")}
+              onAnswer={card.onAnswer}
+              onMessage={card.onMessage}
+              onFallBack={card.onFallBack}
+            />
+          </div>
         ) : (
-        <pre
-          style={{
-            margin: 0,
-            padding: 14,
-            minHeight: 0,
-            overflow: "auto",
-            background: "var(--bg-panel)",
-            color: "var(--text)",
-            fontFamily: "var(--font-mono)",
-            fontSize: 13,
-            lineHeight: 1.45,
-            whiteSpace: "pre",
-          }}
-        >
-          <AnsiText text={displayLines.join("\n")} />
-        </pre>
+          <pre
+            style={{
+              margin: 0,
+              padding: 14,
+              minHeight: 0,
+              overflow: "auto",
+              background: "var(--bg-panel)",
+              color: "var(--text)",
+              fontFamily: "var(--font-mono)",
+              fontSize: 13,
+              lineHeight: 1.45,
+              whiteSpace: "pre",
+            }}
+          >
+            <AnsiText text={displayLines.join("\n")} />
+          </pre>
         )}
-        {showExtraKeys && <TerminalExtraKeys modifiers={modifiers} onKey={sendExtraKey} onToggleModifier={toggleModifier} />}
+        {(!card || request.html) && showExtraKeys && <TerminalExtraKeys modifiers={modifiers} onKey={sendExtraKey} onToggleModifier={toggleModifier} />}
       </div>
       )}
     </div>
