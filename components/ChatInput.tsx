@@ -1169,35 +1169,40 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     </button>
   ) : null;
 
-  // One-click clear of the whole draft (text, images, references): only while
-  // there is something to clear, and it drops any enhance-restore memory.
-  const clearDraftControl = !compact && (value.trim() || attachedImages.length || attachedReferences.length) ? (
+  // One-click clear of the whole draft (text, images, references): a floating
+  // control inside the draft box, top-right, only while there is something to
+  // clear. It drops any enhance-restore memory.
+  const draftHasContent = Boolean(value.trim() || attachedImages.length || attachedReferences.length);
+  const clearDraftControl = draftHasContent ? (
     <button
       type="button"
       onClick={() => {
         clearInput();
-        enhance.dismissRestore();
+        dismissEnhanceRestore();
       }}
       title={t("chat.clearDraft")}
       aria-label={t("chat.clearDraft")}
       style={{
-        flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-        width: controlSize, height: controlSize, padding: 0,
-        background: "none", border: "none", borderRadius: 9,
+        position: "absolute", top: 4, right: 4, zIndex: 1,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        width: 24, height: 24, padding: 0,
+        background: "var(--bg-panel)",
+        border: "1px solid var(--border)",
+        borderRadius: 999,
         color: "var(--text-muted)", cursor: "pointer",
+        transition: "background 0.15s, color 0.15s",
       }}
       onMouseEnter={(e) => {
         e.currentTarget.style.background = "var(--bg-hover)";
         e.currentTarget.style.color = "var(--text)";
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.background = "none";
+        e.currentTarget.style.background = "var(--bg-panel)";
         e.currentTarget.style.color = "var(--text-muted)";
       }}
     >
-      <svg width={isMobile ? 18 : 15} height={isMobile ? 18 : 15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M9 9l6 6M15 9l-6 6" />
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 6l12 12M18 6L6 18" />
       </svg>
     </button>
   ) : null;
@@ -2722,8 +2727,11 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               minHeight: compact ? 96 : 24,
               maxHeight: COMPOSER_MAX_HEIGHT,
               overflow: "auto",
+              // Keep the first lines clear of the floating clear control.
+              paddingRight: draftHasContent ? 32 : undefined,
             }}
           />
+          {clearDraftControl}
           </div>
 
           {isStreaming && !bashMode ? (
@@ -2915,7 +2923,6 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             {onVoiceCall && !compact && (
               <VoiceCallButton isMobile={isMobile} controlSize={controlSize} onStart={onVoiceCall} />
             )}
-            {clearDraftControl}
             {/* Model selector - visible always, busy while a switch is pending; a switch during a run applies from its next request */}
             {(modelOptions.length > 0 || model || modelError) && onModelChange && (
               <ModelSelector
