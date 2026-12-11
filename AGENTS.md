@@ -1,5 +1,19 @@
 # Pi Web - Development Notes
 
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on the fork `lwx475784/pi-web` — this clone's `origin` is the upstream, so always pass `--repo lwx475784/pi-web`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary; each label string equals its role name. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the repo root, ADRs in `docs/adr/`. See `docs/agents/domain.md`.
+
 ## Quick Start
 
 ```bash
