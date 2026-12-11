@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 // object of the global settings.json, written under the lock pi's
 // SettingsManager takes. Both features default off, so an absent key reads
 // as off and choosing off removes it, as a queue-mode save removes pi's
-// default value. The server's one-shot completion route (ticket #1) reads
-// the same file; nothing pushes to running sessions, because no session's
+// default value. The client hooks read these keys via this route before each
+// request starts; nothing pushes to running sessions, because no session's
 // agent consumes these keys.
 
 type ComposerAssistKey = "inputPrediction" | "enhanceIncludeContext";

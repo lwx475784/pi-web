@@ -56,15 +56,14 @@ function assistBodyText(content: unknown): string {
  * bounding (lib/assist.ts) has the final say on the character budget.
  */
 export function collectEnhanceContext(messages: readonly AssistContextSourceMessage[] | null | undefined): AssistContextMessage[] {
-  const recent = (messages ?? []).slice(-ENHANCE_CONTEXT_CLIENT_MAX_MESSAGES);
-  const result: AssistContextMessage[] = [];
-  for (const message of recent) {
+  const kept: AssistContextMessage[] = [];
+  for (const message of messages ?? []) {
     if (message.role !== "user" && message.role !== "assistant") continue;
     const text = assistBodyText(message.content).trim();
     if (!text) continue;
-    result.push({ role: message.role, text });
+    kept.push({ role: message.role, text });
   }
-  return result;
+  return kept.slice(-ENHANCE_CONTEXT_CLIENT_MAX_MESSAGES);
 }
 
 // ---------------------------------------------------------------------------

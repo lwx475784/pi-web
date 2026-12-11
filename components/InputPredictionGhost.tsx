@@ -5,7 +5,7 @@ import { useI18n } from "@/hooks/useI18n";
 interface Props {
   /** The normalized suggestion text (lib/prompt-suggestion.ts). */
   text: string;
-  /** A phone keyboard has no Tab or →: the keycap hint is a desktop affordance. */
+  /** A phone keyboard has no Tab or →: the ghost itself is the tap target that accepts. */
   isMobile: boolean;
   /** Tab, → or a tap on the ghost puts the text into the draft. */
   onAccept: () => void;
@@ -35,10 +35,9 @@ export function InputPredictionGhost({ text, isMobile, onAccept }: Props) {
       style={{
         position: "absolute",
         inset: 0,
-        display: "flex",
-        alignItems: "flex-start",
-        gap: 8,
         overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
         color: "var(--text-dim)",
         fontSize: "var(--chat-content-font-size, 14px)",
         lineHeight: 1.6,
@@ -51,23 +50,7 @@ export function InputPredictionGhost({ text, isMobile, onAccept }: Props) {
         userSelect: "none",
       }}
     >
-      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{text}</span>
-      {!isMobile && (
-        <kbd
-          style={{
-            flexShrink: 0,
-            marginTop: 4,
-            padding: "0 4px",
-            border: "1px solid var(--border)",
-            borderRadius: 4,
-            fontSize: 10,
-            lineHeight: "14px",
-            color: "var(--text-muted)",
-          }}
-        >
-          Tab
-        </kbd>
-      )}
+      {text}
     </div>
   );
 }
