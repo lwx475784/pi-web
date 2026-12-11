@@ -16,7 +16,8 @@
 /**
  * One event as the SSE wire carries it: this module reads the parsed JSON, not the
  * typed internal events (upstream 0.21 typed those as `AnyAgentEvent`); the watcher
- * only matches on `type`, `requestId`, `aborted` and `entryId`.
+ * only matches on `type`, `requestId`, `aborted` and `entryId`. (#1965 dropped the
+ * shared `AgentEventLike` from agent-event-wire; this module was its last user.)
  */
 interface AgentEventLike {
   type: string;

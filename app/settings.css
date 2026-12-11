@@ -1998,6 +1998,11 @@
   min-height: 28px;
 }
 
+/* The note under a switch explains that switch, not the section above it. */
+.settings-chat-switch-option + .settings-general-description {
+  margin: 5px 0 0;
+}
+
 .settings-chat-range-option {
   padding: 0;
 }
