@@ -29,10 +29,16 @@ import { shouldShowPredictionChips } from "@/lib/prompt-suggestion";
  * user's next message and the chips are consumed with it.
  *
  * Per-session scoping: `scopeKey` is the session's identity. Switching sessions
- * (as the turn starting again, or the model going away, does too) clears the
- * current chips and cancels the in-flight prediction (the request's abort plus
- * `DELETE /api/assist`). Results are paired with the run they were requested
- * under, so a late completion from the old session never lands in the new one.
+ * cancels the in-flight prediction (the request's abort plus `DELETE /api/assist`)
+ * and shows the new session's own chips. Results are paired with the run they
+ * were requested under, so a late completion from the old session never lands in
+ * the new one.
+ *
+ * The chips survive a session switch: finished predictions are cached per
+ * `scopeKey` (module state, capped), so switching away and back shows them
+ * again — PiDeck solved the same problem with per-session atoms. A new running
+ * turn, the model going away, or a send drops the cache entry: those make the
+ * cached suggestions stale or consumed.
  */
 
 /** The beat between the turn falling idle and the snapshot: the last message can land a write after the end event (PiDeck). */
@@ -71,13 +77,40 @@ interface PredictionRun {
   scopeKey: string;
 }
 
+/**
+ * Finished predictions, keyed by session, so a session switch and switch back
+ * keeps its chips (PiDeck's per-session-atom idea, module state here). Capped:
+ * the oldest entries go first once the map outgrows the limit.
+ */
+const PREDICTION_CACHE_LIMIT = 50;
+const predictionCache = new Map<string, readonly string[]>();
+
+function cachePredictions(scopeKey: string, texts: readonly string[]): void {
+  predictionCache.set(scopeKey, texts);
+  while (predictionCache.size > PREDICTION_CACHE_LIMIT) {
+    const oldest = predictionCache.keys().next().value;
+    if (oldest === undefined) break;
+    predictionCache.delete(oldest);
+  }
+}
+
+function cachedPredictions(scopeKey: string | null | undefined): readonly string[] {
+  return scopeKey ? predictionCache.get(scopeKey) ?? [] : [];
+}
+
+function dropCachedPredictions(scopeKey: string | null | undefined): void {
+  if (scopeKey) predictionCache.delete(scopeKey);
+}
+
 /** Prediction is silent by contract: why nothing showed goes to the console, never to the UI. */
 function logPrediction(message: string, detail?: unknown): void {
   console.debug("[input-prediction]", message, detail ?? "");
 }
 
 export function useInputPrediction(options: UseInputPredictionOptions): UseInputPredictionResult {
-  const [texts, setTexts] = useState<string[]>([]);
+  // A remount (or a fresh composer for the same session) picks the cached
+  // chips back up instead of starting blank.
+  const [texts, setTexts] = useState<string[]>(() => [...cachedPredictions(options.scopeKey)]);
   const textsRef = useRef(texts);
   textsRef.current = texts;
   const optionsRef = useRef(options);
@@ -193,6 +226,7 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
               logPrediction(`the model returned ${event.texts.length} suggestions, empty after cleaning`);
               return;
             }
+            cachePredictions(run.scopeKey, next);
             setTexts(next);
           } else if (event.phase === "error") {
             runRef.current = null;
@@ -217,6 +251,9 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
     if (options.turnRunning) {
       clearTimer();
       cancelInFlight();
+      // The running turn makes any cached suggestion stale: drop it with the
+      // chips it produced.
+      dropCachedPredictions(optionsRef.current.scopeKey);
       setTexts([]);
       return;
     }
@@ -229,14 +266,15 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
     }, INPUT_PREDICTION_DELAY_MS);
   }, [options.turnRunning, clearTimer, cancelInFlight, requestPrediction]);
 
-  // Switching sessions clears the chips and cancels the prediction the old
-  // session started; its late result is paired with the old run and never lands.
+  // Switching sessions cancels the prediction the old session started (its late
+  // result is paired with the old run and never lands) and shows the new
+  // session's own cached chips, if it has any.
   useEffect(() => {
     if (prevScopeRef.current === options.scopeKey) return;
     prevScopeRef.current = options.scopeKey;
     clearTimer();
     cancelInFlight();
-    setTexts([]);
+    setTexts([...cachedPredictions(options.scopeKey)]);
   }, [options.scopeKey, clearTimer, cancelInFlight]);
 
   // The model going away (the session lost it, or none resolves) invalidates at
@@ -245,6 +283,7 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
     if (options.model) return;
     clearTimer();
     cancelInFlight();
+    dropCachedPredictions(optionsRef.current.scopeKey);
     setTexts([]);
   }, [options.model, clearTimer, cancelInFlight]);
 
@@ -269,6 +308,7 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
     // the message it becomes starts the next one. A stale or unknown text is
     // no-ops, so a late pointer-up can never send what already went.
     if (!textsRef.current.includes(text)) return;
+    dropCachedPredictions(optionsRef.current.scopeKey);
     setTexts([]);
     optionsRef.current.onSend(text);
   }, []);

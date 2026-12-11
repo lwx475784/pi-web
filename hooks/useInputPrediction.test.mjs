@@ -395,3 +395,57 @@ test("sending a chip goes through the send path and consumes the chips", async (
     fetchMock.restore();
   }
 });
+test("the chips survive a session switch and switch back, and die with a new turn or a send", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const fetchMock = setupFetch();
+  try {
+    const { hook, props, sent } = renderPrediction();
+    await finishTurn(hook, props);
+    fetchMock.server.stream.push(doneTexts("a remembered chip"));
+    fetchMock.server.stream.close();
+    await settle();
+    hook.flush();
+    assert.deepEqual(hook.result.texts, ["a remembered chip"]);
+
+    // Switch away and back: the chips come with the session.
+    hook.rerender({ ...props, scopeKey: "session-b" });
+    hook.flush();
+    assert.deepEqual(hook.result.texts, [], "session-b has none of its own");
+    hook.rerender(props);
+    hook.flush();
+    assert.deepEqual(hook.result.texts, ["a remembered chip"]);
+    assert.equal(hook.result.visible, true);
+
+    // A new running turn makes them stale: gone from the view and the cache.
+    hook.rerender({ ...props, turnRunning: true });
+    hook.flush();
+    assert.deepEqual(hook.result.texts, []);
+    hook.rerender({ ...props, turnRunning: false });
+    await settle();
+    hook.flush();
+    hook.rerender({ ...props, scopeKey: "session-b" });
+    hook.flush();
+    hook.rerender(props);
+    hook.flush();
+    assert.deepEqual(hook.result.texts, [], "the stale cache entry was dropped");
+
+    // Predict again, then send: the send consumes the cache too.
+    await finishTurn(hook, props);
+    fetchMock.server.stream.push(doneTexts("a chip that gets sent"));
+    fetchMock.server.stream.close();
+    await settle();
+    hook.flush();
+    assert.deepEqual(hook.result.texts, ["a chip that gets sent"]);
+    hook.result.send("a chip that gets sent");
+    hook.flush();
+    assert.deepEqual(sent, ["a chip that gets sent"]);
+    hook.rerender({ ...props, scopeKey: "session-b" });
+    hook.flush();
+    hook.rerender(props);
+    hook.flush();
+    assert.deepEqual(hook.result.texts, []);
+  } finally {
+    mock.timers.reset();
+    fetchMock.restore();
+  }
+});
