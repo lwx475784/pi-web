@@ -45,6 +45,8 @@ import type { SessionReferenceTarget } from "@/lib/session-reference-target";
 import { MessageView } from "./MessageView";
 import { MarkdownBody } from "./MarkdownBody";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
+import { PredictionChips } from "./PredictionChips";
+import { useInputPrediction } from "@/hooks/useInputPrediction";
 import { getUserMessageDraftImages, getUserMessageText } from "@/lib/composer-images";
 import { DirectoryPicker } from "./DirectoryPicker";
 import { ChatMinimap, useMessageRefs } from "./ChatMinimap";
@@ -448,6 +450,19 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   const hasStreamingContent = useStreamingSelector(streamingStore, selectHasStreamingContent);
   const getStreamingMessage = useCallback(() => streamingStore.getState().streamingMessage, [streamingStore]);
   const sessionBusy = agentRunning || bashRunning;
+  // Input Prediction (ADR 0010): after a turn in this session finishes normally,
+  // the model's candidate next sentences become hold-to-send chips under the
+  // transcript's last assistant message. The scope key is the session's identity
+  // (a switch clears the chips and cancels an in-flight prediction); sending one
+  // goes through this session's own send path, the same one the composer's send
+  // button lands through; every failure is silent (the hook logs).
+  const prediction = useInputPrediction({
+    scopeKey: session?.id ?? newSessionDraftKey ?? null,
+    model: displayModelValue,
+    turnRunning: sessionBusy,
+    getMessages: getAssistContext,
+    onSend: (text) => { void handleSend(text); },
+  });
   // An extension's dialog, panel or claimed web card waits on the person. In pi's TUI it holds the
   // keys meanwhile, so Esc is its own (cancel, or a long-lived component's own use) and never
   // reaches the editor's interrupt. Esc outside it here stops nothing; Stop still does.
@@ -1439,6 +1454,9 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                 </>
               );
             })()}
+            {prediction.visible && (
+              <PredictionChips texts={prediction.texts} onSend={prediction.send} />
+            )}
             {isStreaming && hasStreamingContent && (
               <StreamingReply store={streamingStore} onCommit={updatePromptAnchor} toolResults={toolResultsMap} modelNames={modelNames} cwd={messageCwd} onOpenFile={onOpenFile} onOpenSubagent={onOpenSubagent} />
             )}

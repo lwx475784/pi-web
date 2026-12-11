@@ -3,12 +3,13 @@ import { mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createJiti } from "jiti";
 
-// The Input Prediction hook (ADR 0010, ticket #4) driven without a renderer:
-// a mocked fetch answers the Settings switch and streams /api/assist's SSE
-// events from a body the test controls, so the trigger conditions, the silent
-// failures and the per-session scoping are checked end to end with no live
-// provider. The ghost's visibility rules and the key arbitration have their own
-// tests (lib/prompt-suggestion.test.mjs, components/ChatInput.test.mjs).
+// The Input Prediction hook (ADR 0010) driven without a renderer: a mocked
+// fetch answers the Settings switch and streams /api/assist's SSE events from
+// a body the test controls, so the trigger conditions, the silent failures,
+// the send path and the per-session scoping are checked end to end with no
+// live provider. The chips' display rules have their own tests
+// (lib/prompt-suggestion.test.mjs) and the hold-to-send gesture is the chip
+// component's (components/PredictionChips.tsx).
 const shimPath = fileURLToPath(new URL("./__fixtures__/react-hook-shim.mjs", import.meta.url));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shimPath } });
 const { renderHook } = await import(pathToFileURL(shimPath).href);
@@ -22,6 +23,9 @@ const ANSWERED_MESSAGES = [
   { role: "user", content: "old draft" },
   { role: "assistant", content: [{ type: "text", text: "an answer" }], stopReason: "stop" },
 ];
+
+/** The done event a suggest run answers with: the parsed chip texts. */
+const doneTexts = (...texts) => event("done", { texts });
 
 /**
  * A fetch stand-in: the settings switch answers `settings`; each assist POST
@@ -62,18 +66,17 @@ function setupFetch({ settings = { inputPrediction: true }, assistFails = false 
 }
 
 function renderPrediction(overrides = {}) {
-  const applied = [];
+  const sent = [];
   const props = {
     scopeKey: "session-a",
     model: { provider: "test", modelId: "test-model" },
     turnRunning: false,
-    draftEmpty: true,
     getMessages: () => ANSWERED_MESSAGES,
-    onApplyText: (text) => applied.push(text),
+    onSend: (text) => sent.push(text),
     ...overrides,
   };
   const hook = renderHook(useInputPrediction, props);
-  return { hook, applied, props };
+  return { hook, sent, props };
 }
 
 /** The running→idle edge: start a turn, finish it, wait out the prediction delay. */
@@ -98,7 +101,7 @@ async function withLoggedSuggestions(body) {
   return logged;
 }
 
-test("a finished turn after the switch turned on requests a suggestion and the ghost shows", async () => {
+test("a finished turn after the switch turned on requests suggestions and the chips show", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   const fetchMock = setupFetch();
   try {
@@ -119,11 +122,11 @@ test("a finished turn after the switch turned on requests a suggestion and the g
     // Nothing shows before the completion arrives.
     assert.equal(hook.result.visible, false);
 
-    fetchMock.server.stream.push(event("done", { text: "the next sentence" }));
+    fetchMock.server.stream.push(doneTexts("the first chip", "the second chip", "the third chip"));
     fetchMock.server.stream.close();
     await settle();
     hook.flush();
-    assert.equal(hook.result.text, "the next sentence");
+    assert.deepEqual(hook.result.texts, ["the first chip", "the second chip", "the third chip"]);
     assert.equal(hook.result.visible, true);
   } finally {
     mock.timers.reset();
@@ -218,18 +221,18 @@ test("every failure path is silent: logged, never surfaced", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   try {
   const logged = await withLoggedSuggestions(async () => {
-    // The request itself fails (network): no ghost, a log line, nothing thrown.
+    // The request itself fails (network): no chips, a log line, nothing thrown.
     const fetchMock = setupFetch({ assistFails: true });
     try {
       const { hook, props } = renderPrediction();
       await finishTurn(hook, props);
       assert.equal(hook.result.visible, false);
-      assert.equal(hook.result.text, "");
+      assert.deepEqual(hook.result.texts, []);
     } finally {
       fetchMock.restore();
     }
 
-    // A model error and a timeout end the run classified: no ghost.
+    // A model error and a timeout end the run classified: no chips.
     for (const errorKind of ["model-error", "timeout"]) {
       const errorFetch = setupFetch();
       try {
@@ -240,18 +243,18 @@ test("every failure path is silent: logged, never surfaced", async () => {
         await settle();
         hook.flush();
         assert.equal(hook.result.visible, false, errorKind);
-        assert.equal(hook.result.text, "", errorKind);
+        assert.deepEqual(hook.result.texts, [], errorKind);
       } finally {
         errorFetch.restore();
       }
     }
 
-    // The model answered, but with nothing usable after cleaning: no ghost.
+    // The model answered, but with nothing usable after cleaning: no chips.
     const emptyFetch = setupFetch();
     try {
       const { hook, props } = renderPrediction();
       await finishTurn(hook, props);
-      emptyFetch.server.stream.push(event("done", { text: "  \n " }));
+      emptyFetch.server.stream.push(doneTexts("   "));
       emptyFetch.server.stream.close();
       await settle();
       hook.flush();
@@ -266,7 +269,7 @@ test("every failure path is silent: logged, never surfaced", async () => {
   }
 });
 
-test("a running turn clears the ghost and cancels the in-flight prediction", async () => {
+test("a running turn clears the chips and cancels the in-flight prediction", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   const fetchMock = setupFetch();
   try {
@@ -279,14 +282,14 @@ test("a running turn clears the ghost and cancels the in-flight prediction", asy
     hook.rerender({ ...props, turnRunning: true });
     hook.flush();
     assert.equal(fetchMock.server.deletes, 1);
-    fetchMock.server.stream.push(event("done", { text: "a late sentence" }));
+    fetchMock.server.stream.push(doneTexts("a late chip"));
     fetchMock.server.stream.close();
     await settle();
     hook.flush();
     assert.equal(hook.result.visible, false);
-    assert.equal(hook.result.text, "");
+    assert.deepEqual(hook.result.texts, []);
 
-    // And a ghost already on screen goes with it.
+    // And chips already on screen go with the new turn.
     fetchMock.server.posts.length = 0;
     await finishTurn(hook, props, { turnRunning: true });
     // finishTurn's second rerender already started the new turn; finish it once more.
@@ -294,7 +297,7 @@ test("a running turn clears the ghost and cancels the in-flight prediction", asy
     mock.timers.tick(INPUT_PREDICTION_DELAY_MS);
     await settle();
     hook.flush();
-    fetchMock.server.stream.push(event("done", { text: "the next sentence" }));
+    fetchMock.server.stream.push(doneTexts("the next chip"));
     fetchMock.server.stream.close();
     await settle();
     hook.flush();
@@ -308,24 +311,24 @@ test("a running turn clears the ghost and cancels the in-flight prediction", asy
   }
 });
 
-test("switching sessions clears the ghost, cancels the run and drops the late result", async () => {
+test("switching sessions clears the chips, cancels the run and drops the late result", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   const fetchMock = setupFetch();
   try {
-    // A ghost from session-a.
+    // Chips from session-a.
     const { hook, props } = renderPrediction();
     await finishTurn(hook, props);
-    fetchMock.server.stream.push(event("done", { text: "a session-a sentence" }));
+    fetchMock.server.stream.push(doneTexts("a session-a chip"));
     fetchMock.server.stream.close();
     await settle();
     hook.flush();
     assert.equal(hook.result.visible, true);
 
-    // Switch to session-b: the ghost goes with the old session.
+    // Switch to session-b: the chips go with the old session.
     hook.rerender({ ...props, scopeKey: "session-b" });
     hook.flush();
     assert.equal(hook.result.visible, false);
-    assert.equal(hook.result.text, "");
+    assert.deepEqual(hook.result.texts, []);
 
     // A prediction in flight when the switch happens is cancelled, and its late
     // result never lands in the new session.
@@ -336,22 +339,22 @@ test("switching sessions clears the ghost, cancels the run and drops the late re
     hook.rerender({ ...props, scopeKey: "session-c" });
     hook.flush();
     assert.equal(fetchMock.server.deletes, 1);
-    fetchMock.server.stream.push(event("done", { text: "a late session-b sentence" }));
+    fetchMock.server.stream.push(doneTexts("a late session-b chip"));
     fetchMock.server.stream.close();
     await settle();
     hook.flush();
     assert.equal(hook.result.visible, false);
-    assert.equal(hook.result.text, "");
+    assert.deepEqual(hook.result.texts, []);
 
-    // The new session predicts on its own: its ghost shows there.
+    // The new session predicts on its own: its chips show there.
     fetchMock.server.posts.length = 0;
     await finishTurn(hook, { ...props, scopeKey: "session-c" });
     assert.equal(fetchMock.server.posts.length, 1);
-    fetchMock.server.stream.push(event("done", { text: "a session-c sentence" }));
+    fetchMock.server.stream.push(doneTexts("a session-c chip"));
     fetchMock.server.stream.close();
     await settle();
     hook.flush();
-    assert.equal(hook.result.text, "a session-c sentence");
+    assert.deepEqual(hook.result.texts, ["a session-c chip"]);
     assert.equal(hook.result.visible, true);
   } finally {
     mock.timers.reset();
@@ -359,66 +362,34 @@ test("switching sessions clears the ghost, cancels the run and drops the late re
   }
 });
 
-test("accept puts the text in the draft and consumes the ghost; dismiss drops it", async () => {
+test("sending a chip goes through the send path and consumes the chips", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   const fetchMock = setupFetch();
   try {
-    const { hook, applied, props } = renderPrediction();
+    const { hook, sent, props } = renderPrediction();
     await finishTurn(hook, props);
-    fetchMock.server.stream.push(event("done", { text: "the next sentence" }));
+    fetchMock.server.stream.push(doneTexts("the first chip", "the second chip"));
     fetchMock.server.stream.close();
     await settle();
     hook.flush();
     assert.equal(hook.result.visible, true);
 
-    hook.result.accept();
+    // The hold's completion (or the keyboard) sends this session's next message
+    // through the send path, and every chip goes with it.
+    hook.result.send("the second chip");
     hook.flush();
-    assert.deepEqual(applied, ["the next sentence"]);
+    assert.deepEqual(sent, ["the second chip"]);
     assert.equal(hook.result.visible, false);
-    assert.equal(hook.result.text, "");
+    assert.deepEqual(hook.result.texts, []);
 
-    // A second accept with no suggestion does nothing.
-    hook.result.accept();
+    // A send of a text the chips no longer hold is a no-op: a late pointer-up
+    // can never send what already went.
+    hook.result.send("the second chip");
     hook.flush();
-    assert.deepEqual(applied, ["the next sentence"]);
-
-    // Dismiss clears the ghost and cancels whatever is in flight.
-    fetchMock.server.posts.length = 0;
-    await finishTurn(hook, props);
-    hook.result.dismiss();
+    assert.deepEqual(sent, ["the second chip"]);
+    hook.result.send("a stale chip");
     hook.flush();
-    assert.equal(hook.result.visible, false);
-    assert.equal(hook.result.text, "");
-    assert.equal(fetchMock.server.deletes, 1, "the in-flight run was cancelled");
-  } finally {
-    mock.timers.reset();
-    fetchMock.restore();
-  }
-});
-
-test("typing hides the ghost, and emptying the draft brings it back while it is valid", async () => {
-  mock.timers.enable({ apis: ["setTimeout"] });
-  const fetchMock = setupFetch();
-  try {
-    const { hook, props } = renderPrediction();
-    await finishTurn(hook, props);
-    fetchMock.server.stream.push(event("done", { text: "the next sentence" }));
-    fetchMock.server.stream.close();
-    await settle();
-    hook.flush();
-    assert.equal(hook.result.visible, true);
-
-    // The draft takes content: the ghost hides, but the suggestion survives.
-    hook.rerender({ ...props, draftEmpty: false });
-    hook.flush();
-    assert.equal(hook.result.visible, false);
-    assert.equal(fetchMock.server.deletes, 0, "hiding does not cancel");
-
-    // Emptied again: the ghost returns without a new request.
-    hook.rerender({ ...props, draftEmpty: true });
-    hook.flush();
-    assert.equal(hook.result.visible, true);
-    assert.equal(fetchMock.server.posts.length, 1);
+    assert.deepEqual(sent, ["the second chip"]);
   } finally {
     mock.timers.reset();
     fetchMock.restore();

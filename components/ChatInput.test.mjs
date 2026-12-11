@@ -85,7 +85,6 @@ function keyState(overrides) {
     atMenuOpen: false, atQuery: null, atMatches: [{}], atActiveIndex: 0,
     hashMenuOpen: false, hashQuery: null, hashMatches: [], hashActiveIndex: 0,
     value: "",
-    suggestionVisible: false,
     ...overrides,
   };
   return {
@@ -101,7 +100,6 @@ function keyState(overrides) {
     at: { open: old.atMenuOpen && old.atQuery !== null, index: old.atActiveIndex, items: old.atMatches },
     hash: { open: old.hashMenuOpen && old.hashQuery !== null, index: old.hashActiveIndex, items: old.hashMatches },
     value: old.value,
-    suggestionVisible: old.suggestionVisible,
   };
 }
 
@@ -171,21 +169,12 @@ test("follow-up shortcuts preserve newline, IME, mobile and completion behavior"
     ["an open extension dialog hides history selection", {}, { isStreaming: false, extensionUiOpen: true, historyMenuOpen: true }, "send"],
     ["session completion takes priority", { key: "Tab" }, { hashMenuOpen: true, hashQuery: {}, hashMatches: [{}] }, "hash"],
     ["an open extension dialog hides session completion", { key: "Tab" }, { extensionUiOpen: true, hashMenuOpen: true, hashQuery: {}, hashMatches: [{}] }, "native"],
-    // Input Prediction (#4): the ghost over an empty draft takes Tab / → / Esc, but only
-    // after every popup menu has had its turn — an open completion menu with a selection
-    // keeps its keys exactly as it keeps them from the enhance control.
-    ["Tab accepts the suggestion ghost", { key: "Tab" }, { suggestionVisible: true, isStreaming: false }, "acceptSuggestion"],
-    ["ArrowRight accepts the suggestion ghost", { key: "ArrowRight" }, { suggestionVisible: true, isStreaming: false }, "acceptSuggestion"],
-    ["Esc dismisses the suggestion ghost", { key: "Escape" }, { suggestionVisible: true, isStreaming: false }, "dismissSuggestion"],
-    ["a modified Tab leaves the ghost alone", { key: "Tab", shiftKey: true }, { suggestionVisible: true, isStreaming: false }, "native"],
-    ["a composing Tab leaves the ghost alone", { key: "Tab" }, { suggestionVisible: true, isComposingRef: { current: true } }, "native"],
-    ["an argument completion with a selection keeps Tab from the ghost", { key: "Tab" }, { suggestionVisible: true, argumentCompletions: [{}], argumentCompletionIndex: 0 }, "applyArgumentCompletion"],
-    ["an open slash selection keeps Tab from the ghost", { key: "Tab" }, { suggestionVisible: true, slashMenuOpen: true, slashQuery: "help" }, "slash"],
-    ["an open file selection keeps Tab from the ghost", { key: "Tab" }, { suggestionVisible: true, atMenuOpen: true, atQuery: {} }, "file"],
-    ["an open session selection keeps Tab from the ghost", { key: "Tab" }, { suggestionVisible: true, hashMenuOpen: true, hashQuery: {}, hashMatches: [{}] }, "hash"],
-    ["an open history menu keeps Esc from the ghost", { key: "Escape" }, { suggestionVisible: true, historyMenuOpen: true }, "closeHistory"],
-    ["ArrowUp still opens history beside the ghost", { key: "ArrowUp" }, { suggestionVisible: true, isStreaming: false }, "openHistory"],
-    ["the ghost takes no key while it is hidden", { key: "Tab" }, {}, "native"],
+    // Input Prediction (#4, revised): the suggestion chips live under the
+    // transcript and take no composer keys — Tab / → / Esc belong to the menus
+    // and the composer exactly as they did before the ghost existed.
+    ["Tab on an idle empty composer is native", { key: "Tab" }, { isStreaming: false }, "native"],
+    ["ArrowRight on an idle empty composer is native", { key: "ArrowRight" }, { isStreaming: false }, "native"],
+    ["Esc on an idle empty composer is native", { key: "Escape" }, { isStreaming: false }, "native"],
   ];
   for (const [name, keys, state, expected] of cases) {
     const { key = "Enter", nativeEvent, ...modifiers } = keys;

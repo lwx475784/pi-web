@@ -16,12 +16,14 @@ interface Props {
 }
 
 /**
- * The Prompt Enhancement control in the composer's bottom bar (ADR 0010,
- * ticket #3): the ✦ button when idle, and while a run is live a pill that
- * says the rewrite is under way, counts the characters that have arrived, and
- * offers the stop control. The three states are told apart without reading:
- * a button, a quiet pill, a pulsing pill with a count. PiDeck's
- * PromptEnhanceControls, reduced to pi-web's bar buttons.
+ * The Prompt Enhancement control beside the composer's send button (ADR 0010,
+ * ticket #3): the ✦ button when idle, and while a run is live a spinner in the
+ * same control slot whose click cancels the run (the partial rewrite stays in
+ * the draft). The phases stay told apart without reading: an idle button, a
+ * quiet spinner (no first token yet), an accent spinner that counts the
+ * characters that have arrived in its label. The spinner is the repo's usual
+ * arc idiom (ModelSelector's busy state); clicking a neighbour of the send
+ * button keeps it one tap from the draft it rewrites.
  */
 export function PromptEnhanceControl({ phase, chars, disabled, isMobile, controlSize, onStart, onCancel }: Props) {
   const { t } = useI18n();
@@ -59,49 +61,37 @@ export function PromptEnhanceControl({ phase, chars, disabled, isMobile, control
     : `${t("chat.enhanceRewriting")} · ${t("chat.enhanceChars", { count: chars })}`;
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
+    <button
+      onClick={onCancel}
+      title={t("chat.enhanceStop")}
+      aria-label={t("chat.enhanceStop")}
       style={{
-        flexShrink: 1, minWidth: 0,
-        display: "flex", alignItems: "center", gap: 4,
-        height: controlSize,
-        padding: "0 2px 0 10px",
-        background: "var(--bg-hover)",
+        flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+        width: controlSize, height: controlSize, padding: 0,
+        background: "none", border: "none",
         borderRadius: 9,
+        color: phase === "streaming" ? "var(--accent)" : "var(--text-muted)",
+        cursor: "pointer",
+        transition: "background 0.12s, color 0.12s",
       }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--bg-hover)"; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = "none"; }}
     >
-      <span
-        style={{
-          minWidth: 0,
-          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-          fontSize: 12,
-          color: phase === "streaming" ? "var(--accent)" : "var(--text-muted)",
-          animation: phase === "streaming" ? "pulse 1.4s ease-in-out infinite" : undefined,
-        }}
+      <svg
+        width={isMobile ? 18 : 15}
+        height={isMobile ? 18 : 15}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        aria-hidden="true"
+        style={{ animation: "spin 0.8s linear infinite", flexShrink: 0 }}
       >
-        {busyLabel}
-      </span>
-      <button
-        onClick={onCancel}
-        title={t("chat.enhanceStop")}
-        aria-label={t("chat.enhanceStop")}
-        style={{
-          flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-          width: controlSize - 8, height: controlSize - 8, padding: 0,
-          background: "none", border: "none",
-          borderRadius: 7,
-          color: "var(--text)",
-          cursor: "pointer",
-          transition: "background 0.12s",
-        }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--bg-panel)"; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = "none"; }}
-      >
-        <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
-          <rect x="1" y="1" width="8" height="8" rx="1.5" />
-        </svg>
-      </button>
-    </div>
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+      </svg>
+      {/* The phase and the count stay announced while the control is a spinner. */}
+      <span role="status" aria-live="polite" className="sr-only">{busyLabel}</span>
+    </button>
   );
 }

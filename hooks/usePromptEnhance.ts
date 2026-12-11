@@ -19,8 +19,8 @@ import {
  * also what its tests drive; this hook only wires fetch, the draft and the
  * Settings switch.
  *
- * One run at a time: while a run is live the control is the stop pill, and
- * `start` ignores a second call. Cancelling keeps whatever arrived in the
+ * One run at a time: while a run is live the control is a spinner whose click
+ * cancels, and `start` ignores a second call. Cancelling keeps whatever arrived in the
  * draft (the run's text so far), or leaves the draft untouched when nothing
  * arrived; the server's live run is stopped with DELETE /api/assist. A run
  * that ends `aborted` on its own (another request replaced it server-side)
@@ -125,8 +125,9 @@ export function usePromptEnhance(options: UsePromptEnhanceOptions): UsePromptEnh
           dispatch({ type: "assistEvent", event });
           if (event.phase === "done") {
             controllerRef.current = null;
-            // The draft is replaced by the rewrite; an empty rewrite keeps what was typed.
-            if (event.text) onApplyText(event.text);
+            // The draft is replaced by the rewrite; an empty rewrite keeps what
+            // was typed. A suggest run's done (no text) is not this hook's.
+            if ("text" in event && event.text) onApplyText(event.text);
           } else if (event.phase === "error") {
             controllerRef.current = null;
           }

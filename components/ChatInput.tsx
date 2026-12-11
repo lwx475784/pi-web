@@ -40,10 +40,8 @@ import {
 import { VoiceInputButton } from "./VoiceInputButton";
 import { VoiceCallButton } from "./VoiceCallButton";
 import { PromptEnhanceControl } from "./PromptEnhanceControl";
-import { InputPredictionGhost } from "./InputPredictionGhost";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { usePromptEnhance } from "@/hooks/usePromptEnhance";
-import { useInputPrediction } from "@/hooks/useInputPrediction";
 import type { AssistErrorKind } from "@/lib/assist";
 import { applyAssistTextToTextarea, type AssistContextSourceMessage } from "@/lib/assist-client";
 import { joinTranscript } from "@/lib/voice/text";
@@ -662,30 +660,6 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     onApplyText: applyEnhanceText,
   });
 
-  // Input Prediction (ADR 0010): after a turn in this session finishes normally,
-  // the model's guess at the next sentence shows as ghost text over the empty
-  // draft (the `draftKey` is the session's identity: switching sessions clears
-  // the ghost and cancels an in-flight prediction). Accepting lands the text
-  // through the same apply path the enhance control uses; every failure is
-  // silent (the hook logs). An attached image or a reference makes the draft
-  // "not empty" too: the ghost must not sit under them, and accepting must not
-  // leave them behind an accepted sentence.
-  const prediction = useInputPrediction({
-    scopeKey: draftKey ?? null,
-    model,
-    turnRunning: isStreaming,
-    draftEmpty: !value.trim() && attachedImages.length === 0 && attachedReferences.length === 0,
-    getMessages: getAssistContext ?? (() => null),
-    onApplyText: applyEnhanceText,
-  });
-  // Destructured so handleKeyDown's dependency list names the exact values it
-  // reads (accept and dismiss are stable; only visibility changes).
-  const {
-    visible: predictionVisible,
-    accept: acceptPrediction,
-    dismiss: dismissPrediction,
-  } = prediction;
-
   useImperativeHandle(ref, () => ({
     addSessionReference,
     setText(text: string) {
@@ -1138,6 +1112,22 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     // already transcribed belongs to this message, and the next one starts clean.
     voiceCancel,
   }), [value, attachedImages, isStreaming, runBuiltinCommand, onSend, clearInput, onAudioUnlock, voiceCancel]);
+
+  // Prompt Enhancement (ADR 0010): the ✦ control sits left of the send button,
+  // the row that sends the draft it rewrites; disabled with an empty draft, a
+  // live agent run or no model, and a spinner that cancels while its own run is
+  // live. The quote-mode composer has no bottom bar and no ✦.
+  const enhanceControl = !compact ? (
+    <PromptEnhanceControl
+      phase={enhance.state.phase}
+      chars={enhance.state.chars}
+      disabled={isStreaming || !value.trim() || !model}
+      isMobile={isMobile}
+      controlSize={controlSize}
+      onStart={enhance.start}
+      onCancel={enhance.cancel}
+    />
+  ) : null;
 
   const slashQuery = !compact && value.startsWith("/") && !/\s/.test(value.slice(1))
     ? value.slice(1).toLowerCase()
@@ -1664,7 +1654,6 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         at: { open: atMenuOpen && atQuery !== null, index: atActiveIndex, items: atMatches },
         hash: { open: hashMenuOpen && hashQuery !== null, index: hashActiveIndex, items: hashMatches },
         value,
-        suggestionVisible: predictionVisible,
       });
       if (action.type === "native") return;
       e.preventDefault();
@@ -1731,12 +1720,6 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         case "abort":
           onAbort?.();
           return;
-        case "acceptSuggestion":
-          acceptPrediction();
-          return;
-        case "dismissSuggestion":
-          dismissPrediction();
-          return;
         case "queue":
           sendQueued(action.mode);
           return;
@@ -1745,7 +1728,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           return;
       }
     },
-    [isMobile, enterSendMode, isStreaming, onSteer, onFollowUp, onAbort, extensionUiOpen, extensionUiWaiting, argumentCompletions, argumentCompletionIndex, applyArgumentCompletion, onGetArgumentCompletions, slashCommands, invalidateArgumentCompletion, slashMenuOpen, slashQuery, displayedSlashCommands, slashActiveIndex, applySlashCommand, sendQueued, handleSend, getNextSlashIndex, atMenuOpen, atQuery, atMatches, atActiveIndex, applyAtCompletion, hashMenuOpen, hashQuery, hashMatches, hashActiveIndex, applyHashCompletion, historyMenuOpen, inputHistory, historyActiveIndex, applyHistoryInput, value, closeSlashMenu, closeAtMenu, closeHashMenu, setSlashActiveIndex, setAtActiveIndex, setHashActiveIndex, predictionVisible, acceptPrediction, dismissPrediction]
+    [isMobile, enterSendMode, isStreaming, onSteer, onFollowUp, onAbort, extensionUiOpen, extensionUiWaiting, argumentCompletions, argumentCompletionIndex, applyArgumentCompletion, onGetArgumentCompletions, slashCommands, invalidateArgumentCompletion, slashMenuOpen, slashQuery, displayedSlashCommands, slashActiveIndex, applySlashCommand, sendQueued, handleSend, getNextSlashIndex, atMenuOpen, atQuery, atMatches, atActiveIndex, applyAtCompletion, hashMenuOpen, hashQuery, hashMatches, hashActiveIndex, applyHashCompletion, historyMenuOpen, inputHistory, historyActiveIndex, applyHistoryInput, value, closeSlashMenu, closeAtMenu, closeHashMenu, setSlashActiveIndex, setAtActiveIndex, setHashActiveIndex]
   );
 
   const handleInput = useCallback(() => {
@@ -2644,16 +2627,12 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             onInput={handleInput}
             onPaste={handlePaste}
             placeholder={
-              // The Input Prediction ghost draws where the placeholder would:
-              // while it shows, the placeholder stands aside so the two never
-              // overlap (PiDeck blanks it the same way).
-              predictionVisible ? ""
-                : isCompacting
-                  ? t("chat.compactingPlaceholder")
-                  : isStreaming && (onSteer || onFollowUp)
-                    ? t("chat.steerPlaceholder")
-                    : isStreaming ? t("chat.agentPlaceholder")
-                    : t("chat.messagePlaceholder")
+              isCompacting
+                ? t("chat.compactingPlaceholder")
+                : isStreaming && (onSteer || onFollowUp)
+                  ? t("chat.steerPlaceholder")
+                  : isStreaming ? t("chat.agentPlaceholder")
+                  : t("chat.messagePlaceholder")
             }
             rows={1}
             style={{
@@ -2672,13 +2651,11 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               overflow: "auto",
             }}
           />
-          {predictionVisible && (
-            <InputPredictionGhost text={prediction.text} isMobile={isMobile} onAccept={acceptPrediction} />
-          )}
           </div>
 
           {isStreaming && !bashMode ? (
             <div style={{ display: "flex", alignItems: "stretch", gap: 6, flexShrink: 0, alignSelf: "flex-end" }}>
+              {enhanceControl}
               {onSideChat && (
                 <button
                   type="button"
@@ -2750,35 +2727,37 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               )}
             </div>
           ) : (
-            <button
-              onClick={handleSend}
-              disabled={!value.trim() && !attachedImages.length}
-              title={t("chat.send")}
-              aria-label={t("chat.send")}
-              style={{
-                flexShrink: 0,
-                alignSelf: "flex-end",
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                // Mobile: icon-only so the placeholder and draft keep the width.
-                ...(isMobile ? { width: 36, height: 36, padding: 0 } : { padding: "7px 14px" }),
-                background: (value.trim() || attachedImages.length) ? "var(--accent)" : "var(--bg-panel)",
-                border: "none",
-                borderRadius: 8,
-                color: (value.trim() || attachedImages.length) ? "var(--accent-contrast)" : "var(--text-dim)",
-                cursor: (value.trim() || attachedImages.length) ? "pointer" : "not-allowed",
-                fontSize: 13,
-                fontWeight: 600,
-                letterSpacing: "-0.01em",
-                boxShadow: (value.trim() || attachedImages.length) ? "0 1px 3px color-mix(in srgb, var(--accent) 25%, transparent)" : "none",
-                transition: "background 0.15s, box-shadow 0.15s",
-              }}
-            >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="2" y1="7" x2="11" y2="7" />
-                <polyline points="7.5 3 12 7 7.5 11" />
-              </svg>
-              {!isMobile && t("chat.send")}
-            </button>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 2, flexShrink: 0, alignSelf: "flex-end" }}>
+              {enhanceControl}
+              <button
+                onClick={handleSend}
+                disabled={!value.trim() && !attachedImages.length}
+                title={t("chat.send")}
+                aria-label={t("chat.send")}
+                style={{
+                  flexShrink: 0,
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                  // Mobile: icon-only so the placeholder and draft keep the width.
+                  ...(isMobile ? { width: 36, height: 36, padding: 0 } : { padding: "7px 14px" }),
+                  background: (value.trim() || attachedImages.length) ? "var(--accent)" : "var(--bg-panel)",
+                  border: "none",
+                  borderRadius: 8,
+                  color: (value.trim() || attachedImages.length) ? "var(--accent-contrast)" : "var(--text-dim)",
+                  cursor: (value.trim() || attachedImages.length) ? "pointer" : "not-allowed",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  letterSpacing: "-0.01em",
+                  boxShadow: (value.trim() || attachedImages.length) ? "0 1px 3px color-mix(in srgb, var(--accent) 25%, transparent)" : "none",
+                  transition: "background 0.15s, box-shadow 0.15s",
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="2" y1="7" x2="11" y2="7" />
+                  <polyline points="7.5 3 12 7 7.5 11" />
+                </svg>
+                {!isMobile && t("chat.send")}
+              </button>
+            </div>
           )}
           </div>
         </div>
@@ -2861,17 +2840,6 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             {onVoiceCall && !compact && (
               <VoiceCallButton isMobile={isMobile} controlSize={controlSize} onStart={onVoiceCall} />
             )}
-            {/* Prompt Enhancement (ADR 0010): the ✦ button / running pill, disabled with an
-                empty draft or a live agent run; while its own run is live it is the stop pill. */}
-            <PromptEnhanceControl
-              phase={enhance.state.phase}
-              chars={enhance.state.chars}
-              disabled={isStreaming || !value.trim() || !model}
-              isMobile={isMobile}
-              controlSize={controlSize}
-              onStart={enhance.start}
-              onCancel={enhance.cancel}
-            />
             {/* Model selector - visible always, busy while a switch is pending; a switch during a run applies from its next request */}
             {(modelOptions.length > 0 || model || modelError) && onModelChange && (
               <ModelSelector

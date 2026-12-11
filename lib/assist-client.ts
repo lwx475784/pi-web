@@ -6,9 +6,9 @@ import { replaceTextareaRange } from "./composer-textarea";
  * completion route's SSE events, the state machine behind the Prompt
  * Enhancement control, the bounded context snapshot the client assembles, and
  * the apply-to-draft edit both composer assist features land through. Ticket
- * #4 (Input Prediction) reuses the SSE reader, the apply-to-draft seam and the
- * key-arbitration order in `lib/composer-keys.ts`, which its ghost text must
- * sit behind: an open completion menu with a selection keeps Tab for itself.
+ * #4 (Input Prediction) reuses the SSE reader and the context snapshot; its
+ * suggestion chips render under the transcript and send through the session's
+ * own send path, so no composer key arbitration belongs to them.
  *
  * The server (lib/assist.ts) stays the authority on the contract: the system
  * prompts, the error taxonomy and the context bounding all live there. The
@@ -135,8 +135,16 @@ function isAssistRunEvent(value: unknown): value is AssistRunEvent {
   if (typeof event.runId !== "string" || !event.runId) return false;
   switch (event.phase) {
     case "started":
-    case "done":
       return true;
+    case "done": {
+      // An enhance run's done carries the rewrite text; a suggest run's carries
+      // the parsed chip texts. Either shape must be whole to count as a run.
+      const done = value as { text?: unknown; texts?: unknown };
+      if (done.texts !== undefined) {
+        return Array.isArray(done.texts) && done.texts.every((item) => typeof item === "string");
+      }
+      return typeof done.text === "string";
+    }
     case "delta":
       return typeof (value as { text?: unknown }).text === "string";
     case "error":
@@ -220,7 +228,7 @@ export function cancelAssistRun(): void {
 }
 
 // ---------------------------------------------------------------------------
-// The apply-to-draft edit (shared with Input Prediction, ticket #4)
+// The apply-to-draft edit (the enhance control's landing seam)
 // ---------------------------------------------------------------------------
 
 /**

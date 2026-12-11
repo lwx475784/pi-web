@@ -5,31 +5,32 @@ import {
   readAssistEventStream,
   type AssistContextSourceMessage,
 } from "@/lib/assist-client";
-import { normalizePromptSuggestion, shouldShowPromptSuggestion } from "@/lib/prompt-suggestion";
+import { shouldShowPredictionChips } from "@/lib/prompt-suggestion";
 
 /**
- * The Input Prediction ghost's state machine (ADR 0010, ticket #4): a turn in
- * this session finishes normally (running→idle) → wait one beat for the
- * transcript to settle → confirm the Settings switch and a target model →
- * POST /api/assist (purpose `suggest`) with the bounded conversation snapshot →
- * the cleaned sentence becomes ghost text over the empty draft. PiDeck's
- * `usePromptSuggestion`, ported onto pi-web's one-shot route and the same seams
- * the enhance control uses: `collectEnhanceContext()`, `readAssistEventStream()`,
- * `cancelAssistRun()` and, to land an accepted text, `applyAssistTextToTextarea()`
- * through `onApplyText`.
+ * The Input Prediction chips' state machine (ADR 0010): a turn in this session
+ * finishes normally (running→idle) → wait one beat for the transcript to
+ * settle → confirm the Settings switch and a target model → POST /api/assist
+ * (purpose `suggest`) with the bounded conversation snapshot → the parsed
+ * candidate sentences (lib/assist.ts's parseSuggestionTexts()) become chips
+ * under the transcript's last assistant message. PiDeck's `usePromptSuggestion`,
+ * ported onto pi-web's one-shot route and the same seams the enhance control
+ * uses: `collectEnhanceContext()`, `readAssistEventStream()`, `cancelAssistRun()`.
  *
  * Against Prompt Enhancement (an explicit click with progress and a transient
  * error), prediction is a background feature: every failure path — the switch
  * off, no model, a turn that ended on an error or an interrupt, an empty
  * snapshot, a network or model error, a timeout, an empty prediction — is
- * logged, never surfaced in the UI. The only visible state is the ghost text,
- * and it shows over an empty draft only (`shouldShowPromptSuggestion`): typing
- * hides it without cancelling, so emptying the draft brings it back while the
- * suggestion is still valid.
+ * logged, never surfaced in the UI. The only visible state is the chips, and
+ * they go with a new running turn, a session switch or a send.
+ *
+ * Sending a chip goes through the session's own send path (`onSend`, the same
+ * one the composer's send button lands through), so the suggestion becomes the
+ * user's next message and the chips are consumed with it.
  *
  * Per-session scoping: `scopeKey` is the session's identity. Switching sessions
  * (as the turn starting again, or the model going away, does too) clears the
- * current ghost and cancels the in-flight prediction (the request's abort plus
+ * current chips and cancels the in-flight prediction (the request's abort plus
  * `DELETE /api/assist`). Results are paired with the run they were requested
  * under, so a late completion from the old session never lands in the new one.
  */
@@ -43,29 +44,25 @@ export interface InputPredictionMessage extends AssistContextSourceMessage {
 }
 
 export interface UseInputPredictionOptions {
-  /** The session's identity; a change clears the ghost and cancels an in-flight prediction. */
+  /** The session's identity; a change clears the chips and cancels an in-flight prediction. */
   scopeKey: string | null | undefined;
   /** The session's current model; without one no prediction is requested. */
   model: { provider: string; modelId: string } | null | undefined;
   /** True while this session's turn runs: the running→idle edge triggers a prediction. */
   turnRunning: boolean;
-  /** The draft is empty: the ghost shows only then, and hides while it is not. */
-  draftEmpty: boolean;
   /** The session's loaded messages, read at trigger time. */
   getMessages: () => readonly InputPredictionMessage[] | null | undefined;
-  /** Lands the accepted text in the draft, as the enhance control's apply does. */
-  onApplyText: (text: string) => void;
+  /** Sends a chip's text as the user's next message, the composer's send path. */
+  onSend: (text: string) => void;
 }
 
 export interface UseInputPredictionResult {
-  /** The suggestion text itself, cleaned; an empty string is no suggestion. */
-  text: string;
-  /** The ghost may show: a prediction arrived, the draft is empty and no turn runs. */
+  /** The parsed suggestion texts; empty means no chips. */
+  texts: string[];
+  /** The chips may show: predictions arrived, no turn runs and the request can resolve. */
   visible: boolean;
-  /** Put the ghost text into the draft (Tab / → / a tap; the caller carries it out). */
-  accept: () => void;
-  /** Drop the ghost text and cancel whatever is in flight (Esc). */
-  dismiss: () => void;
+  /** Send one chip's text as the next message and consume the chips (the hold completion's action). */
+  send: (text: string) => void;
 }
 
 /** A prediction in flight, paired with the session it was requested for. */
@@ -80,9 +77,9 @@ function logPrediction(message: string, detail?: unknown): void {
 }
 
 export function useInputPrediction(options: UseInputPredictionOptions): UseInputPredictionResult {
-  const [text, setText] = useState("");
-  const textRef = useRef(text);
-  textRef.current = text;
+  const [texts, setTexts] = useState<string[]>([]);
+  const textsRef = useRef(texts);
+  textsRef.current = texts;
   const optionsRef = useRef(options);
   optionsRef.current = options;
   const runRef = useRef<PredictionRun | null>(null);
@@ -105,13 +102,6 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
     run.controller.abort();
     cancelAssistRun();
   }, []);
-
-  /** Clear everything the ghost has: the pending timer, the in-flight run and the text. */
-  const clear = useCallback(() => {
-    clearTimer();
-    cancelInFlight();
-    setText("");
-  }, [cancelInFlight, clearTimer]);
 
   const requestPrediction = useCallback(() => {
     const { scopeKey, model, getMessages } = optionsRef.current;
@@ -190,12 +180,20 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
               logPrediction("the prediction landed after the session switched");
               return;
             }
-            const next = normalizePromptSuggestion(event.text);
-            if (!next) {
-              logPrediction(`the model returned ${event.text.length} characters, empty after cleaning`);
+            // The server parsed the model's answer into chip texts; the reader
+            // validated the event's shape, so an enhance-shaped done (no texts)
+            // is the protocol breach it looks like.
+            if (!("texts" in event)) {
+              runRef.current = null;
+              logPrediction("the prediction's done event carried no texts");
               return;
             }
-            setText(next);
+            const next = event.texts.filter((text) => text.trim().length > 0);
+            if (!next.length) {
+              logPrediction(`the model returned ${event.texts.length} suggestions, empty after cleaning`);
+              return;
+            }
+            setTexts(next);
           } else if (event.phase === "error") {
             runRef.current = null;
             logPrediction(`the prediction run failed: ${event.errorKind}`, event.message);
@@ -210,7 +208,7 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
     })();
   }, []);
 
-  // The turn edge: a running turn clears the ghost and cancels; the fall to
+  // The turn edge: a running turn clears the chips and cancels; the fall to
   // idle waits one beat for the transcript to settle, then predicts. The first
   // render is not an edge (PiDeck's prevRunning starts at the incoming value).
   useEffect(() => {
@@ -219,7 +217,7 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
     if (options.turnRunning) {
       clearTimer();
       cancelInFlight();
-      setText("");
+      setTexts([]);
       return;
     }
     if (!wasRunning) return;
@@ -231,23 +229,23 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
     }, INPUT_PREDICTION_DELAY_MS);
   }, [options.turnRunning, clearTimer, cancelInFlight, requestPrediction]);
 
-  // Switching sessions clears the ghost and cancels the prediction the old
+  // Switching sessions clears the chips and cancels the prediction the old
   // session started; its late result is paired with the old run and never lands.
   useEffect(() => {
     if (prevScopeRef.current === options.scopeKey) return;
     prevScopeRef.current = options.scopeKey;
     clearTimer();
     cancelInFlight();
-    setText("");
+    setTexts([]);
   }, [options.scopeKey, clearTimer, cancelInFlight]);
 
   // The model going away (the session lost it, or none resolves) invalidates at
-  // once: no ghost outlives the model that predicted it.
+  // once: no chip outlives the model that predicted it.
   useEffect(() => {
     if (options.model) return;
     clearTimer();
     cancelInFlight();
-    setText("");
+    setTexts([]);
   }, [options.model, clearTimer, cancelInFlight]);
 
   // Unmounting lets go of the request and the timer; the draft survives in the
@@ -260,20 +258,20 @@ export function useInputPrediction(options: UseInputPredictionOptions): UseInput
     }
   }, []);
 
-  const visible = shouldShowPromptSuggestion({
-    text,
-    draftEmpty: options.draftEmpty,
+  const visible = shouldShowPredictionChips({
+    texts,
     turnRunning: options.turnRunning,
     requestEnabled: Boolean(options.scopeKey && options.model),
   });
 
-  const accept = useCallback(() => {
-    const current = textRef.current;
-    if (!current) return;
-    // Accepting consumes the suggestion: the ghost goes, the text is the draft.
-    setText("");
-    optionsRef.current.onApplyText(current);
+  const send = useCallback((text: string) => {
+    // A send consumes the chips: they belong to the turn that just ended, and
+    // the message it becomes starts the next one. A stale or unknown text is
+    // no-ops, so a late pointer-up can never send what already went.
+    if (!textsRef.current.includes(text)) return;
+    setTexts([]);
+    optionsRef.current.onSend(text);
   }, []);
 
-  return { text, visible, accept, dismiss: clear };
+  return { texts, visible, send };
 }

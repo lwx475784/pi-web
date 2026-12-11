@@ -21,5 +21,5 @@ The operation that hands the composer's current draft to a model for a one-shot 
 _Avoid_: Rewrite, polish
 
 **Input Prediction**:
-A background suggestion of the user's next sentence, shown as ghost text in an empty draft after a turn ends. Distinct from the composer's file and command completion, which predicts tokens, not sentences.
+A background suggestion of the user's next sentences, shown as hold-to-send chips below the last reply after a turn ends. Distinct from the composer's file and command completion, which predicts tokens, not sentences.
 _Avoid_: Autocomplete, completion

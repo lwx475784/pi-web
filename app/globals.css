@@ -3323,10 +3323,7 @@ span.token.table {
   select {
     font-size: 16px !important;
   }
-  /* The Input Prediction ghost is drawn over the textarea's text position: it
-     must keep the phone's raised font size so the two align. */
-  .chat-input-textarea,
-  .chat-prediction-ghost {
+  .chat-input-textarea {
     font-size: max(16px, var(--chat-content-font-size, 14px)) !important;
   }
 }
