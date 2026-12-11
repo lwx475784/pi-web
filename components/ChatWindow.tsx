@@ -426,6 +426,12 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   // A call needs something to hand pi's work to: the open session, or this fresh
   // composer's draft key until its first question to pi creates the session.
   const voiceCallDraftKey = session?.id ?? newSessionDraftKey ?? null;
+  // Prompt Enhancement's context snapshot reads the loaded messages when a run
+  // starts (ADR 0010). Through a ref in a stable getter, so ChatInput's memoized
+  // props do not churn when messages append.
+  const assistMessagesRef = useRef(messages);
+  assistMessagesRef.current = messages;
+  const getAssistContext = useCallback(() => assistMessagesRef.current, []);
   const ensureVoiceSession = useCallback(async (): Promise<string | null> => {
     try {
       return await ensureLiveSession();
@@ -1073,6 +1079,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       cwd={session?.cwd ?? newSessionCwd}
       onAttachFiles={onAttachFiles}
       onVoiceCall={voiceCallDraftKey && !voiceCallKey ? () => setVoiceCallKey(voiceCallDraftKey) : undefined}
+      getAssistContext={getAssistContext}
     />
   );
 

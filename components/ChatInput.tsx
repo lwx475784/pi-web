@@ -39,7 +39,11 @@ import {
 } from "@/lib/file-fuzzy";
 import { VoiceInputButton } from "./VoiceInputButton";
 import { VoiceCallButton } from "./VoiceCallButton";
+import { PromptEnhanceControl } from "./PromptEnhanceControl";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { usePromptEnhance } from "@/hooks/usePromptEnhance";
+import type { AssistErrorKind } from "@/lib/assist";
+import { applyAssistTextToTextarea, type AssistContextSourceMessage } from "@/lib/assist-client";
 import { joinTranscript } from "@/lib/voice/text";
 import { isOutsideCwdPathQuery, lastPathSeparator } from "@/lib/at-path";
 import { useDebouncedQuery } from "@/hooks/useDebouncedQuery";
@@ -179,6 +183,12 @@ interface Props {
   onAttachFiles?: (files: File[]) => void;
   /** Opens the two-layer realtime voice call. Omitted when there is no live session. */
   onVoiceCall?: () => void;
+  /**
+   * The session's loaded messages, read when a Prompt Enhancement run starts and
+   * the Settings context switch is on (ADR 0010). The chat hands a stable getter
+   * over its message list, so the memoized props do not churn with every append.
+   */
+  getAssistContext?: () => readonly AssistContextSourceMessage[] | null;
 }
 
 export interface ChatInputHandle {
@@ -217,6 +227,18 @@ const THINKING_LEVEL_DESC_KEYS: Record<typeof THINKING_LEVELS[number], MessageKe
 };
 
 export const RUN_END_CLICK_GUARD_MS = 600;
+
+/** A failed Prompt Enhancement run says its kind, from the server's taxonomy (lib/assist.ts). */
+const ENHANCE_ERROR_MESSAGE_KEYS: Record<AssistErrorKind, MessageKey> = {
+  "invalid-request": "chat.enhanceErrorFailed",
+  "model-not-found": "chat.enhanceErrorModelNotFound",
+  "no-provider": "chat.enhanceErrorNoProvider",
+  "timeout": "chat.enhanceErrorTimeout",
+  // Unreachable through the UI: an aborted run resets quietly, as a stop does.
+  "aborted": "chat.enhanceErrorFailed",
+  "model-error": "chat.enhanceErrorFailed",
+  "protocol": "chat.enhanceErrorFailed",
+};
 
 /**
  * When a run ends, Compact (and the tools button) take the place Stop held in
@@ -474,6 +496,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   cwd,
   onAttachFiles,
   onVoiceCall,
+  getAssistContext,
   compact = false,
 }: Props, ref) {
   const { t, locale } = useI18n();
@@ -607,6 +630,35 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   }, []);
   const voice = useVoiceInput(insertVoiceSegment);
   const voiceCancel = voice.cancel;
+
+  // Prompt Enhancement (ADR 0010): the ✦ control rewrites the draft with a
+  // one-shot model call beside the session. The finished (or, on cancel, the
+  // partial) text lands in the draft as one undoable edit, caret at the end,
+  // then the box takes focus and grows as typing does.
+  const applyEnhanceText = useCallback((text: string) => {
+    const ta = textareaRef.current;
+    if (!ta) {
+      valueRef.current = text;
+      setValue(text);
+      return;
+    }
+    applyAssistTextToTextarea(ta, text);
+    setAtQuery(null);
+    setHashQuery(null);
+    requestAnimationFrame(() => {
+      const box = textareaRef.current;
+      if (!box) return;
+      box.focus();
+      autoGrowTextarea(box);
+      scrollTextareaCaretIntoView(box);
+    });
+  }, []);
+  const enhance = usePromptEnhance({
+    model,
+    getDraft: () => textareaRef.current?.value ?? valueRef.current,
+    getMessages: getAssistContext ?? (() => null),
+    onApplyText: applyEnhanceText,
+  });
 
   useImperativeHandle(ref, () => ({
     addSessionReference,
@@ -2713,6 +2765,12 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           </div>
         ) : null}
 
+        {enhance.state.error && !compact ? (
+          <div className="text-xs px-2 py-1" role="alert" style={{ color: "#ef4444", marginTop: 4 }}>
+            {t(ENHANCE_ERROR_MESSAGE_KEYS[enhance.state.error])}
+          </div>
+        ) : null}
+
         {/* Bottom bar: left | center (context) | right */}
         {!compact && <div className="chat-input-controls" style={{
           marginTop: isMobile ? 4 : 8,
@@ -2762,6 +2820,17 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             {onVoiceCall && !compact && (
               <VoiceCallButton isMobile={isMobile} controlSize={controlSize} onStart={onVoiceCall} />
             )}
+            {/* Prompt Enhancement (ADR 0010): the ✦ button / running pill, disabled with an
+                empty draft or a live agent run; while its own run is live it is the stop pill. */}
+            <PromptEnhanceControl
+              phase={enhance.state.phase}
+              chars={enhance.state.chars}
+              disabled={isStreaming || !value.trim() || !model}
+              isMobile={isMobile}
+              controlSize={controlSize}
+              onStart={enhance.start}
+              onCancel={enhance.cancel}
+            />
             {/* Model selector - visible always, busy while a switch is pending; a switch during a run applies from its next request */}
             {(modelOptions.length > 0 || model || modelError) && onModelChange && (
               <ModelSelector
