@@ -920,6 +920,7 @@ export const ruLocale: LocalePlugin = {
     "chat.enhanceErrorNoProvider": "Для провайдера модели не настроены учётные данные.",
     "chat.enhanceErrorTimeout": "Время улучшения промпта истекло.",
     "chat.enhanceErrorFailed": "Не удалось улучшить промпт.",
+    "chat.suggestAccept": "Принять предложение",
     "voiceCall.title": "Голосовой звонок",
     "voiceCall.connecting": "Подключение…",
     "voiceCall.hangup": "Завершить",

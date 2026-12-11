@@ -4,7 +4,8 @@ import { submitsSlashCommandOnEnter, type SlashCommandPaletteItem } from "./comp
 // What a key pressed in the composer does: the decision alone, made from the key and the
 // composer's state; ChatInput's handleKeyDown carries it out. A popup menu takes its keys
 // first (argument completions, history, slash commands, @ files, # sessions, in that order),
-// then the composer's own: history on ArrowUp in an empty draft, Esc to stop the run, the send
+// then the Input Prediction ghost's Tab / → / Esc when it shows, then the composer's own:
+// history on ArrowUp in an empty draft, Esc to stop the run, the send
 // shortcut. An IME composition never loses its Enter.
 
 /** Enter just after an IME composition ends still belongs to it (Safari sends it after `compositionend`). */
@@ -53,6 +54,8 @@ export interface ComposerKeyState {
   hash: ComposerListMenu;
   /** The draft, for an exact slash command's one-Enter send and the empty-draft history key. */
   value: string;
+  /** The Input Prediction ghost shows and is acceptable: Tab / → accept it, Esc dismisses it (ADR 0010). */
+  suggestionVisible: boolean;
 }
 
 export type SlashDirection = "up" | "down" | "left" | "right";
@@ -81,6 +84,10 @@ export type ComposerKeyAction =
   | { type: "closeHash" }
   | { type: "applyHash"; index: number }
   | { type: "abort" }
+  /** Input Prediction: the ghost text goes into the draft (its apply path is the caller's). */
+  | { type: "acceptSuggestion" }
+  /** Input Prediction: the ghost text is dropped and its prediction cancelled. */
+  | { type: "dismissSuggestion" }
   | { type: "send" }
   | { type: "queue"; mode: "steer" | "followup" };
 
@@ -166,6 +173,17 @@ export function composerKeyAction(event: ComposerKeyEvent, state: ComposerKeySta
     if (key === "ArrowUp") return { type: "selectHash", index: cycleListIndex(hash.index, hash.items.length, -1) };
     if (key === "Escape") return { type: "closeHash" };
     if (accepts && hash.items[hash.index]) return { type: "applyHash", index: hash.index };
+  }
+
+  // Input Prediction (ADR 0010): the ghost over an empty draft accepts Tab or →
+  // and Esc dismisses it — but only with no modifier and no composition, and
+  // only once every popup menu above has had its turn: an open completion menu
+  // with a selection keeps Tab for itself, exactly as it keeps it from the
+  // enhance control. The ghost shows on an empty draft, so the menus that need
+  // draft text (@, #, slash) cannot be up beside it; argument completions can.
+  if (state.suggestionVisible && !isComposing && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (key === "Tab" || key === "ArrowRight") return { type: "acceptSuggestion" };
+    if (key === "Escape") return { type: "dismissSuggestion" };
   }
 
   if (key === "ArrowUp" && !isComposing && !state.isStreaming && history.items.length > 0 && state.value.trim().length === 0) {

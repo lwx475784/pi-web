@@ -922,6 +922,7 @@ export const koLocale: LocalePlugin = {
     "chat.enhanceErrorNoProvider": "해당 모델 공급자에 자격 증명이 설정되지 않았습니다.",
     "chat.enhanceErrorTimeout": "강화 시간이 초과되었습니다.",
     "chat.enhanceErrorFailed": "프롬프트 강화에 실패했습니다.",
+    "chat.suggestAccept": "제안 문장 수락",
     "voiceCall.title": "음성 통화",
     "voiceCall.connecting": "연결 중…",
     "voiceCall.hangup": "통화 종료",

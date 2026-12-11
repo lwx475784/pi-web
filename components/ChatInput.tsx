@@ -40,8 +40,10 @@ import {
 import { VoiceInputButton } from "./VoiceInputButton";
 import { VoiceCallButton } from "./VoiceCallButton";
 import { PromptEnhanceControl } from "./PromptEnhanceControl";
+import { InputPredictionGhost } from "./InputPredictionGhost";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { usePromptEnhance } from "@/hooks/usePromptEnhance";
+import { useInputPrediction } from "@/hooks/useInputPrediction";
 import type { AssistErrorKind } from "@/lib/assist";
 import { applyAssistTextToTextarea, type AssistContextSourceMessage } from "@/lib/assist-client";
 import { joinTranscript } from "@/lib/voice/text";
@@ -659,6 +661,30 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     getMessages: getAssistContext ?? (() => null),
     onApplyText: applyEnhanceText,
   });
+
+  // Input Prediction (ADR 0010): after a turn in this session finishes normally,
+  // the model's guess at the next sentence shows as ghost text over the empty
+  // draft (the `draftKey` is the session's identity: switching sessions clears
+  // the ghost and cancels an in-flight prediction). Accepting lands the text
+  // through the same apply path the enhance control uses; every failure is
+  // silent (the hook logs). An attached image or a reference makes the draft
+  // "not empty" too: the ghost must not sit under them, and accepting must not
+  // leave them behind an accepted sentence.
+  const prediction = useInputPrediction({
+    scopeKey: draftKey ?? null,
+    model,
+    turnRunning: isStreaming,
+    draftEmpty: !value.trim() && attachedImages.length === 0 && attachedReferences.length === 0,
+    getMessages: getAssistContext ?? (() => null),
+    onApplyText: applyEnhanceText,
+  });
+  // Destructured so handleKeyDown's dependency list names the exact values it
+  // reads (accept and dismiss are stable; only visibility changes).
+  const {
+    visible: predictionVisible,
+    accept: acceptPrediction,
+    dismiss: dismissPrediction,
+  } = prediction;
 
   useImperativeHandle(ref, () => ({
     addSessionReference,
@@ -1638,6 +1664,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         at: { open: atMenuOpen && atQuery !== null, index: atActiveIndex, items: atMatches },
         hash: { open: hashMenuOpen && hashQuery !== null, index: hashActiveIndex, items: hashMatches },
         value,
+        suggestionVisible: predictionVisible,
       });
       if (action.type === "native") return;
       e.preventDefault();
@@ -1704,6 +1731,12 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         case "abort":
           onAbort?.();
           return;
+        case "acceptSuggestion":
+          acceptPrediction();
+          return;
+        case "dismissSuggestion":
+          dismissPrediction();
+          return;
         case "queue":
           sendQueued(action.mode);
           return;
@@ -1712,7 +1745,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           return;
       }
     },
-    [isMobile, enterSendMode, isStreaming, onSteer, onFollowUp, onAbort, extensionUiOpen, extensionUiWaiting, argumentCompletions, argumentCompletionIndex, applyArgumentCompletion, onGetArgumentCompletions, slashCommands, invalidateArgumentCompletion, slashMenuOpen, slashQuery, displayedSlashCommands, slashActiveIndex, applySlashCommand, sendQueued, handleSend, getNextSlashIndex, atMenuOpen, atQuery, atMatches, atActiveIndex, applyAtCompletion, hashMenuOpen, hashQuery, hashMatches, hashActiveIndex, applyHashCompletion, historyMenuOpen, inputHistory, historyActiveIndex, applyHistoryInput, value, closeSlashMenu, closeAtMenu, closeHashMenu, setSlashActiveIndex, setAtActiveIndex, setHashActiveIndex]
+    [isMobile, enterSendMode, isStreaming, onSteer, onFollowUp, onAbort, extensionUiOpen, extensionUiWaiting, argumentCompletions, argumentCompletionIndex, applyArgumentCompletion, onGetArgumentCompletions, slashCommands, invalidateArgumentCompletion, slashMenuOpen, slashQuery, displayedSlashCommands, slashActiveIndex, applySlashCommand, sendQueued, handleSend, getNextSlashIndex, atMenuOpen, atQuery, atMatches, atActiveIndex, applyAtCompletion, hashMenuOpen, hashQuery, hashMatches, hashActiveIndex, applyHashCompletion, historyMenuOpen, inputHistory, historyActiveIndex, applyHistoryInput, value, closeSlashMenu, closeAtMenu, closeHashMenu, setSlashActiveIndex, setAtActiveIndex, setHashActiveIndex, predictionVisible, acceptPrediction, dismissPrediction]
   );
 
   const handleInput = useCallback(() => {
@@ -2571,6 +2604,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               transition: "border-color 0.15s, background 0.15s, box-shadow 0.15s",
             } as React.CSSProperties}
           >
+          <div style={{ position: "relative", display: "flex", flexDirection: "column", flex: stackedComposer ? "none" : 1, minWidth: 0, width: "100%" }}>
           <textarea
             ref={textareaRef}
             className="chat-input-textarea"
@@ -2610,16 +2644,19 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             onInput={handleInput}
             onPaste={handlePaste}
             placeholder={
-              isCompacting
-                ? t("chat.compactingPlaceholder")
-                : isStreaming && (onSteer || onFollowUp)
-                ? t("chat.steerPlaceholder")
-                : isStreaming ? t("chat.agentPlaceholder")
-                : t("chat.messagePlaceholder")
+              // The Input Prediction ghost draws where the placeholder would:
+              // while it shows, the placeholder stands aside so the two never
+              // overlap (PiDeck blanks it the same way).
+              predictionVisible ? ""
+                : isCompacting
+                  ? t("chat.compactingPlaceholder")
+                  : isStreaming && (onSteer || onFollowUp)
+                    ? t("chat.steerPlaceholder")
+                    : isStreaming ? t("chat.agentPlaceholder")
+                    : t("chat.messagePlaceholder")
             }
             rows={1}
             style={{
-              flex: stackedComposer ? "none" : 1,
               minWidth: 0,
               width: "100%",
               background: "none",
@@ -2635,6 +2672,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               overflow: "auto",
             }}
           />
+          {predictionVisible && (
+            <InputPredictionGhost text={prediction.text} isMobile={isMobile} onAccept={acceptPrediction} />
+          )}
+          </div>
 
           {isStreaming && !bashMode ? (
             <div style={{ display: "flex", alignItems: "stretch", gap: 6, flexShrink: 0, alignSelf: "flex-end" }}>
