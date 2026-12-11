@@ -95,6 +95,12 @@ const QUEUE_MODES = [
   ["all", "settings.queueModeAll"],
 ] as const;
 
+type ComposerAssistSettings = { inputPrediction: boolean; enhanceIncludeContext: boolean };
+const COMPOSER_ASSIST_SETTINGS = [
+  ["inputPrediction", "settings.inputPrediction", "settings.inputPredictionDescription", "settings-input-prediction-description"],
+  ["enhanceIncludeContext", "settings.enhanceIncludeContext", "settings.enhanceIncludeContextDescription", "settings-enhance-context-description"],
+] as const;
+
 function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, onQuoteSelectionChange }: Pick<Props, "sessionId" | "onSessionReloaded" | "quoteSelectionEnabled" | "onQuoteSelectionChange">) {
   const { locale, setLocale, supportedLocales, t } = useI18n();
   const { preference, setThemePreference } = useTheme();
@@ -113,6 +119,9 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
   const [queueModes, setQueueModes] = useState<QueueModes | null>(null);
   const [queueModesSaving, setQueueModesSaving] = useState(false);
   const [queueModesError, setQueueModesError] = useState<string | null>(null);
+  const [composerAssist, setComposerAssist] = useState<ComposerAssistSettings | null>(null);
+  const [composerAssistSaving, setComposerAssistSaving] = useState<keyof ComposerAssistSettings | null>(null);
+  const [composerAssistError, setComposerAssistError] = useState<string | null>(null);
   const [pushRegistering, setPushRegistering] = useState(false);
   const [pushStatus, setPushStatus] = useState<{ kind: "ok" | "error"; message: string } | null>(null);
   const [webAuthEnabled, setWebAuthEnabled] = useState(false);
@@ -182,6 +191,19 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/composer-assist")
+      .then(async (response) => {
+        const data = await readJsonOrThrow<ComposerAssistSettings>(response);
+        if (!cancelled) setComposerAssist(data);
+      })
+      .catch((cause) => {
+        if (!cancelled) setComposerAssistError(errorMessage(cause));
+      });
+    return () => { cancelled = true; };
+  }, []);
+
   // pi's steeringMode (#1771) and followUpMode; the server applies them to the open sessions too.
   const chooseQueueMode = async (key: keyof QueueModes, mode: QueueMode) => {
     setQueueModesSaving(true);
@@ -197,6 +219,24 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
       setQueueModesError(errorMessage(cause));
     } finally {
       setQueueModesSaving(false);
+    }
+  };
+
+  // Composer assist's two switches (ADR 0010), saved to the global settings.json.
+  const toggleComposerAssist = async (key: keyof ComposerAssistSettings, enabled: boolean) => {
+    setComposerAssistSaving(key);
+    setComposerAssistError(null);
+    try {
+      const response = await fetch("/api/composer-assist", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [key]: enabled }),
+      });
+      setComposerAssist(await readJsonOrThrow<ComposerAssistSettings>(response));
+    } catch (cause) {
+      setComposerAssistError(errorMessage(cause));
+    } finally {
+      setComposerAssistSaving(null);
     }
   };
 
@@ -465,6 +505,23 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
           ))}
         </div>
         {queueModesError && <p role="alert" className="settings-general-error">{queueModesError}</p>}
+        {COMPOSER_ASSIST_SETTINGS.map(([key, label, description, descriptionId]) => (
+          <div key={key} className="settings-chat-option">
+            <div className="settings-chat-switch-option">
+              <span>{t(label)}</span>
+              <ConfigSwitch
+                checked={composerAssist?.[key] === true}
+                loading={(composerAssist === null && !composerAssistError) || composerAssistSaving === key}
+                disabled={composerAssistSaving !== null}
+                label={t(label)}
+                describedBy={descriptionId}
+                onChange={(enabled) => void toggleComposerAssist(key, enabled)}
+              />
+            </div>
+            <p id={descriptionId} className="settings-general-description">{t(description)}</p>
+          </div>
+        ))}
+        {composerAssistError && <p role="alert" className="settings-general-error">{composerAssistError}</p>}
       </section>
 
       <section className="settings-general-section">
