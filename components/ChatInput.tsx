@@ -37,6 +37,10 @@ import {
   type FileIndexEntry,
   type PathListingResponse,
 } from "@/lib/file-fuzzy";
+import { VoiceInputButton } from "./VoiceInputButton";
+import { VoiceCallButton } from "./VoiceCallButton";
+import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { joinTranscript } from "@/lib/voice/text";
 import { isOutsideCwdPathQuery, lastPathSeparator } from "@/lib/at-path";
 import { useDebouncedQuery } from "@/hooks/useDebouncedQuery";
 import { extractHashQuery, filterSessionEntries, HASH_RESULT_LIMIT, type HashQueryMatch } from "@/lib/session-fuzzy";
@@ -173,6 +177,8 @@ interface Props {
   cwd?: string | null;
   /** Files picked with the attach button, handled like files dropped onto the chat. Without it the button takes images only. */
   onAttachFiles?: (files: File[]) => void;
+  /** Opens the two-layer realtime voice call. Omitted when there is no live session. */
+  onVoiceCall?: () => void;
 }
 
 export interface ChatInputHandle {
@@ -467,6 +473,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   draftKey,
   cwd,
   onAttachFiles,
+  onVoiceCall,
   compact = false,
 }: Props, ref) {
   const { t, locale } = useI18n();
@@ -584,6 +591,22 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
       autoGrowTextarea(ta);
     });
   }, []);
+
+  const insertVoiceSegment = useCallback((text: string) => {
+    const ta = textareaRef.current;
+    if (!ta) {
+      setValue((v) => joinTranscript(v, text));
+      return;
+    }
+    const caret = ta.selectionStart ?? ta.value.length;
+    const insert = joinTranscript(ta.value.slice(0, caret), text);
+    if (!insert) return;
+    replaceTextareaRange(ta, caret, caret, insert);
+    setAtQuery(null);
+    requestAnimationFrame(() => autoGrowTextarea(ta));
+  }, []);
+  const voice = useVoiceInput(insertVoiceSegment);
+  const voiceCancel = voice.cancel;
 
   useImperativeHandle(ref, () => ({
     addSessionReference,
@@ -1033,7 +1056,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     runBuiltinCommand,
     clearInput,
     onSend,
-  }), [value, attachedImages, isStreaming, runBuiltinCommand, onSend, clearInput, onAudioUnlock]);
+    // A send closes the dictation the way Escape does: whatever the mic had
+    // already transcribed belongs to this message, and the next one starts clean.
+    voiceCancel,
+  }), [value, attachedImages, isStreaming, runBuiltinCommand, onSend, clearInput, onAudioUnlock, voiceCancel]);
 
   const slashQuery = !compact && value.startsWith("/") && !/\s/.test(value.slice(1))
     ? value.slice(1).toLowerCase()
@@ -2671,6 +2697,22 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           </div>
         )}
 
+        {voice.status === "connecting" || voice.status === "listening" || voice.status === "finishing" || (voice.status === "error" && voice.error) ? (
+          <div
+            className="text-xs px-2 py-1"
+            role={voice.status === "error" ? "alert" : "status"}
+            style={{ color: voice.status === "error" ? "#ef4444" : "var(--text-muted)", marginTop: 4 }}
+          >
+            {voice.status === "error"
+              ? t("chat.voiceError", { message: voice.error ?? "" })
+              : voice.status === "connecting"
+                ? t("chat.voiceConnecting")
+                : voice.status === "finishing"
+                  ? t("chat.voiceFinishing")
+                  : voice.partial || t("chat.voiceListening")}
+          </div>
+        ) : null}
+
         {/* Bottom bar: left | center (context) | right */}
         {!compact && <div className="chat-input-controls" style={{
           marginTop: isMobile ? 4 : 8,
@@ -2709,6 +2751,17 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 <polyline points="21 15 16 10 5 21" />
               </svg>
             </button>
+            <VoiceInputButton
+              status={voice.status}
+              support={voice.support}
+              isMobile={isMobile}
+              controlSize={controlSize}
+              onStart={voice.start}
+              onStop={voice.stop}
+            />
+            {onVoiceCall && !compact && (
+              <VoiceCallButton isMobile={isMobile} controlSize={controlSize} onStart={onVoiceCall} />
+            )}
             {/* Model selector - visible always, busy while a switch is pending; a switch during a run applies from its next request */}
             {(modelOptions.length > 0 || model || modelError) && onModelChange && (
               <ModelSelector

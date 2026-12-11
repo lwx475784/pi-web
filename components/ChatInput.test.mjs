@@ -841,6 +841,27 @@ test("handleSend lets a handled /mcp through while streaming and sends an unowne
   assert.deepEqual(await run("/mcp login", { isStreaming: true, handled: false }), { builtin: [], sent: [] });
 });
 
+test("sendDraft cancels the active dictation, and an empty draft leaves it alone", async () => {
+  const run = async (value) => {
+    const calls = { cancelled: 0, sent: [] };
+    await sendDraft({
+      value,
+      attachedImages: [],
+      attachedReferencesRef: { current: [] },
+      onAudioUnlock() {},
+      isStreaming: false,
+      runBuiltinCommand: async () => false,
+      clearInput() {},
+      onSend: (message) => calls.sent.push(message),
+      voiceCancel() { calls.cancelled += 1; },
+    });
+    return calls;
+  };
+  // A send closes the mic the way Escape does; an empty draft sends nothing.
+  assert.deepEqual(await run("hi"), { cancelled: 1, sent: ["hi"] });
+  assert.deepEqual(await run(""), { cancelled: 0, sent: [] });
+});
+
 test("restores text and base64 images when editing a user message", () => {
   const message = {
     role: "user",

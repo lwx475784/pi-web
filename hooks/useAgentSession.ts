@@ -1047,6 +1047,23 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
     return loaded ?? (known.length > 0 ? known : null);
   }, [requestSlashCommands]);
 
+  /**
+   * The session this page can attach live work to: the open one, or a fresh
+   * composer's session — created, given its event stream and promoted to a real
+   * transcript, exactly as its first typed send would. Lazy on purpose: a voice
+   * call that never asked pi leaves no empty session behind.
+   */
+  const ensureLiveSession = useCallback(async (): Promise<string | null> => {
+    if (!isNew) return session?.id ?? sessionIdRef.current ?? null;
+    const sid = sessionIdRef.current ?? await ensureNewSession();
+    if (!sid) return null;
+    // A stream the fresh composer has not opened yet: pi's turns would run
+    // without the page ever hearing about them.
+    await ensureEventsConnected(sid).catch(() => undefined);
+    promoteNewSession();
+    return sid;
+  }, [ensureEventsConnected, ensureNewSession, isNew, promoteNewSession, session?.id]);
+
   const respondToExtensionUi = useCallback(async (
     request: ExtensionUiDialogRequest,
     response: { value: string } | { confirmed: boolean } | { cancelled: true },
@@ -2664,6 +2681,7 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
     handleRecallQueue,
     handleBuiltinSlashCommand,
     handleEditContent,
+    ensureLiveSession,
     // Present only while a history edit is pending.
     cancelEdit: editEntryId ? cancelEdit : undefined,
     addNotice,

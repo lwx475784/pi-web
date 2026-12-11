@@ -99,14 +99,19 @@ interface ComposerDraft {
 export interface SendComposer extends ComposerDraft {
   isStreaming: boolean;
   onSend: (message: string, images?: AttachedImage[]) => void;
+  /** Cancels an active dictation; a send closes the mic the way Escape does. */
+  voiceCancel?: () => void;
 }
 
 /** The send button and the send key: a built-in command, a `!` command beside a run, or a message. */
 export async function sendDraft(composer: SendComposer): Promise<void> {
-  const { value, attachedReferencesRef, attachedImages, onAudioUnlock, isStreaming, runBuiltinCommand, clearInput, onSend } = composer;
+  const { value, attachedReferencesRef, attachedImages, onAudioUnlock, isStreaming, runBuiltinCommand, clearInput, onSend, voiceCancel } = composer;
   const msg = value.trim();
   const references = attachedReferencesRef.current;
   if (!msg && !attachedImages.length && !references.length) return;
+  // A send closes the dictation the way Escape does: whatever the mic had
+  // already transcribed belongs to this message, and the next one starts clean.
+  voiceCancel?.();
   onAudioUnlock?.();
   const builtinAllowed = !isStreaming || offersBuiltinSlashCommandWhileStreaming(msg);
   if (builtinAllowed && await runBuiltinCommand(msg)) return;

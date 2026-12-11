@@ -109,12 +109,12 @@ export type PiWebAgentEvent =
   /** The session's runtime is gone: its owner shut it down, deleted it or the server stops. */
   | { type: "session_ended"; sessionId: string }
   | { type: "session_shutdown" }
-  /** A prompt sent through the wrapper settled; `subagentsActive` while a subagent may still run here. */
-  | { type: "prompt_done"; aborted?: true; subagentsActive?: true }
-  | { type: "prompt_error"; errorMessage: string }
+  /** A prompt sent through the wrapper settled; `subagentsActive` while a subagent may still run here. `requestId` echoes the submission's correlation id (ADR 0008). */
+  | { type: "prompt_done"; aborted?: true; subagentsActive?: true; requestId?: string }
+  | { type: "prompt_error"; errorMessage: string; requestId?: string }
   | { type: "extension_error"; extensionPath: string; event: string; error: string }
-  /** The entry pi appended for the user message just delivered (#1746). */
-  | { type: "user_message_entry"; entryId: string; timestamp: unknown }
+  /** The entry pi appended for the user message just delivered (#1746); `requestId` when it answers one (ADR 0008). */
+  | { type: "user_message_entry"; entryId: string; timestamp: unknown; requestId?: string }
   /** The output tail of a running `!` command. */
   | { type: "bash_output"; command: string; output: string }
   | { type: "editor_paste"; text: string }

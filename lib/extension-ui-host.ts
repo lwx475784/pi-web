@@ -511,6 +511,17 @@ export class ExtensionUiHost {
     } catch (error) {
       lines = [`Extension custom UI render failed: ${error instanceof Error ? error.message : String(error)}`];
     }
+    // A component may draw itself as a page instead of ANSI (ADR 0009). The lines
+    // above still go out: an older host keeps them, and the collapsed bar shows a
+    // summary of them either way.
+    let html: string | undefined;
+    try {
+      const page = custom.component as { htmlPreview?: () => string | undefined };
+      if (typeof page.htmlPreview === "function") html = page.htmlPreview() || undefined;
+    } catch (error) {
+      // A page that throws falls back to lines; it never takes the panel down.
+      console.warn("extension custom UI htmlPreview failed:", error);
+    }
     // A claimed request still renders: its lines are the page's fallback when the card fails.
     const claim = this.claimedCustomUis.get(id);
     const event: ExtensionUiRequest = {
@@ -518,6 +529,7 @@ export class ExtensionUiHost {
       id,
       method: "custom",
       lines,
+      ...(html ? { html } : {}),
       ...(claim ? { webCard: this.webCardForRequest(id, claim) } : {}),
     };
     this.pendingUiRequests.set(id, event);

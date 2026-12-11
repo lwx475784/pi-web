@@ -21,6 +21,7 @@ export type SidebarMenuIcon =
   | "pin-off"
   | "pencil"
   | "fork"
+  | "copy"
   | "dot-outline"
   | "dot"
   | "archive"
@@ -64,6 +65,8 @@ const SESSION_ACTION_LABEL_KEYS: Record<SessionMenuActionId, MessageKey> = {
   unpin: "sidebar.unpin",
   rename: "sidebar.rename",
   fork: "sidebar.fork",
+  // The session-info panel's own words for the same payload: the row's id.
+  "copy-id": "session.copyId",
   "mark-read": "sidebar.markRead",
   "mark-unread": "sidebar.markUnread",
   archive: "sidebar.archive",
@@ -78,6 +81,7 @@ const SESSION_ACTION_ICONS: Record<SessionMenuActionId, SidebarMenuIcon> = {
   unpin: "pin-off",
   rename: "pencil",
   fork: "fork",
+  "copy-id": "copy",
   "mark-read": "dot-outline",
   "mark-unread": "dot",
   archive: "archive",

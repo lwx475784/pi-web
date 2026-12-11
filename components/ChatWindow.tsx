@@ -18,6 +18,7 @@ import type {
 } from "@/lib/types";
 import type { FileLinkTarget } from "@/lib/file-links";
 import { normalizeCustomPanelLines, stripAnsi } from "@/lib/ansi";
+import { toCustomPanelInput } from "@/lib/extension-ui-payload";
 import { splitNoticeLinks, splitNoticeText } from "@/lib/notice-text";
 import { EXTENSION_DIALOG_BASE_WIDTH, fitExtensionDialogWidth } from "@/lib/extension-dialog-fit";
 import { applyTerminalModifiers, terminalExtraKeySequence, type TerminalExtraKey } from "@/lib/terminal-extra-keys";
@@ -35,6 +36,7 @@ import {
   sumCost,
 } from "@/lib/message-display";
 import { extractTurnWrittenFiles, type WrittenFile } from "@/lib/turn-written-files";
+import { VoiceConversationPanel } from "./VoiceConversationPanel";
 import { getFinalAnswerViews, keepWrittenFiles, type FinalAnswerViews } from "@/lib/turn-views";
 import { formatTurnDuration, getTurnDurationMs } from "@/lib/turn-duration";
 import type { DroppedItem } from "@/lib/file-upload-client";
@@ -307,6 +309,7 @@ let composerFocusedOnPageLoad = false;
 export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, newSessionContextBar, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, onSideSession, modelsRefreshKey, chatInputRef, onToolbarFeed, onLongLivedUiFeed, onSessionStatsPanelOpen, onOpenSettings, onOpenFile, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
+  const [voiceCallKey, setVoiceCallKey] = useState<string | null>(null);
   const completionNotificationsEnabled = !isHiddenRelation(session?.relation);
 
   // A page load puts the caret in the main composer once it renders, as pi's TUI editor has
@@ -396,6 +399,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     dismissCompactError,
     handleRecallQueue,
     handleBuiltinSlashCommand,
+    ensureLiveSession,
     handleToolPresetChange, handleThinkingLevelChange, handleSetDefaultModel, handleSetDefaultThinkingLevel, loadSlashCommands, requestArgumentCompletions, loadAllModels,
     loadContext, activeLeafId,
   } = useAgentSession({
@@ -419,6 +423,19 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   useLayoutEffect(() => {
     transcriptScrollRef.current = transcriptScroll;
   });
+  // A call needs something to hand pi's work to: the open session, or this fresh
+  // composer's draft key until its first question to pi creates the session.
+  const voiceCallDraftKey = session?.id ?? newSessionDraftKey ?? null;
+  const ensureVoiceSession = useCallback(async (): Promise<string | null> => {
+    try {
+      return await ensureLiveSession();
+    } catch (e) {
+      // The folder or model behind a fresh composer's session may be gone. The
+      // call carries on without pi, and the notice says why pi is missing.
+      addNotice({ type: "error", message: e instanceof Error ? e.message : String(e) });
+      return null;
+    }
+  }, [addNotice, ensureLiveSession]);
   // Only whether a reply is streaming and has content yet: the chunks themselves
   // re-render StreamingReply alone.
   const isStreaming = useStreamingSelector(streamingStore, selectIsStreaming);
@@ -1055,6 +1072,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       draftKey={session?.id ?? newSessionDraftKey ?? undefined}
       cwd={session?.cwd ?? newSessionCwd}
       onAttachFiles={onAttachFiles}
+      onVoiceCall={voiceCallDraftKey && !voiceCallKey ? () => setVoiceCallKey(voiceCallDraftKey) : undefined}
     />
   );
 
@@ -1085,6 +1103,14 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
+      {voiceCallKey ? (
+        <VoiceConversationPanel
+          callKey={voiceCallKey}
+          sessionId={session?.id ?? null}
+          onEnsureSession={ensureVoiceSession}
+          onClose={() => setVoiceCallKey(null)}
+        />
+      ) : null}
       {isDragOver && (
         <div className="pointer-events-none absolute inset-0 z-50 flex animate-[drop-zone-in_0.15s_ease_both] items-center justify-center bg-[rgba(37,99,235,0.06)] backdrop-blur-[1px]">
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -2161,7 +2187,7 @@ function ExtensionDialog({
 
 type ExtensionCustomRequest = Extract<ExtensionUiRequest, { method: "custom" }>;
 
-function ExtensionCustomPanel({
+export function ExtensionCustomPanel({
   request,
   waitingCount,
   onInput,
@@ -2182,6 +2208,14 @@ function ExtensionCustomPanel({
   const { t } = useI18n();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const [full, setFull] = useState(false);
+  /** A phone gets the frame at full height: the desktop canvas would overflow it, and a
+   *  candidate page cannot be compared if it scrolls sideways (ADR 0009, D3). */
+  const [narrow, setNarrow] = useState(() =>
+    typeof window === "undefined" ? false : window.matchMedia("(max-width: 640px)").matches,
+  );
+  /** One click in the frame answers the request; a second must not fire again. */
+  const settledRef = useRef(false);
   const displayLines = normalizeCustomPanelLines(request.lines);
   const summary = displayLines.map(stripAnsi).find((line) => line.trim())?.trim();
   // A phone's soft keyboard has no arrows or Esc, which most panels navigate with.
@@ -2194,8 +2228,28 @@ function ExtensionCustomPanel({
   const sendExtraKey = (key: TerminalExtraKey) => onInput(request, terminalExtraKeySequence(key, consumeModifiers(), false));
 
   useEffect(() => {
-    if (!collapsed && !card) inputRef.current?.focus();
-  }, [card, collapsed]);
+    // A page wants the click, not a hidden textarea: only ANSI panels grab focus.
+    if (!collapsed && !request.html && !card) inputRef.current?.focus();
+  }, [card, collapsed, request.html]);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 640px)");
+    const onChange = () => setNarrow(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!request.html) return;
+    const onMessage = (event: MessageEvent) => {
+      const payload = toCustomPanelInput(event.data);
+      if (!payload || settledRef.current) return;
+      settledRef.current = true;
+      onInput(request, payload);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [request, onInput]);
 
   return (
     <div
@@ -2260,11 +2314,33 @@ function ExtensionCustomPanel({
           position: "relative",
           // The extension already wrapped its lines to the width it asked for; show them
           // whole when that is wider than the usual 920px instead of scrolling sideways.
-          // A card lays itself out in the usual width.
-          width: card ? "min(920px, 100%)" : "max-content",
-          minWidth: "min(920px, 100%)",
-          maxWidth: "100%",
-          maxHeight: "min(760px, 100%)",
+          // An ANSI panel sizes to its own text. A page needs a canvas: three
+          // renderings side by side are only reviewable once they are big enough,
+          // and maximize takes it the whole way (ADR 0009).
+          ...(request.html
+            ? {
+                width: full || narrow ? "100%" : "min(1180px, 100%)",
+                // dvh, not 100%: on a phone the visible height changes as the address bar
+                // hides, and a fixed canvas pushes the answer row off-screen.
+                height: full || narrow ? "100dvh" : "min(860px, 100%)",
+                minWidth: 0,
+                maxWidth: "100%",
+                maxHeight: "100%",
+              }
+            : card
+              ? {
+                  // A card lays itself out in the usual width.
+                  width: "min(920px, 100%)",
+                  minWidth: "min(920px, 100%)",
+                  maxWidth: "100%",
+                  maxHeight: "min(760px, 100%)",
+                }
+              : {
+                  width: "max-content",
+                  minWidth: "min(920px, 100%)",
+                  maxWidth: "100%",
+                  maxHeight: "min(760px, 100%)",
+                }),
           display: "flex",
           flexDirection: "column",
           border: "1px solid var(--border)",
@@ -2280,6 +2356,30 @@ function ExtensionCustomPanel({
            <div style={{ color: "var(--text)", fontSize: 13, fontWeight: 650 }}>{t("chat.extensionPanel")}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <ExtensionWaitingCount count={waitingCount} />
+            {request.html && (
+              <button
+                type="button"
+                onClick={() => setFull((open) => !open)}
+                title={t(full ? "chat.extensionRestoreSize" : "chat.extensionMaximize")}
+                aria-label={t(full ? "chat.extensionRestoreSize" : "chat.extensionMaximize")}
+                style={{
+                  display: "grid",
+                  placeItems: "center",
+                  width: 28,
+                  height: 28,
+                  borderRadius: 6,
+                  border: "1px solid var(--border)",
+                  background: "var(--bg-panel)",
+                  color: "var(--text-muted)",
+                  cursor: "pointer",
+                  flexShrink: 0,
+                }}
+              >
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M6 1.5h2.5V4M4 8.5H1.5V6" />
+                </svg>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setCollapsed(true)}
@@ -2329,7 +2429,14 @@ function ExtensionCustomPanel({
             </button>
           </div>
         </div>
-        {card ? (
+        {request.html ? (
+          <iframe
+            sandbox="allow-scripts"
+            srcDoc={request.html}
+            title={t("chat.extensionPanel")}
+            style={{ flex: 1, minHeight: 0, width: "100%", border: "none", background: "#ffffff" }}
+          />
+        ) : card ? (
           <div style={{ minHeight: 0, overflow: "auto" }}>
             <PluginUiCard
               sessionId={card.sessionId}
@@ -2358,7 +2465,7 @@ function ExtensionCustomPanel({
             <AnsiText text={displayLines.join("\n")} />
           </pre>
         )}
-        {!card && showExtraKeys && <TerminalExtraKeys modifiers={modifiers} onKey={sendExtraKey} onToggleModifier={toggleModifier} />}
+        {(!card || request.html) && showExtraKeys && <TerminalExtraKeys modifiers={modifiers} onKey={sendExtraKey} onToggleModifier={toggleModifier} />}
       </div>
       )}
     </div>
