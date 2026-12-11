@@ -1455,7 +1455,14 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               );
             })()}
             {prediction.visible && (
-              <PredictionChips texts={prediction.texts} onSend={prediction.send} />
+              <PredictionChips
+                texts={prediction.texts}
+                onSend={prediction.send}
+                onFill={(text) => {
+                  chatInputRef?.current?.insertText(text);
+                  chatInputRef?.current?.focus();
+                }}
+              />
             )}
             {isStreaming && hasStreamingContent && (
               <StreamingReply store={streamingStore} onCommit={updatePromptAnchor} toolResults={toolResultsMap} modelNames={modelNames} cwd={messageCwd} onOpenFile={onOpenFile} onOpenSubagent={onOpenSubagent} />

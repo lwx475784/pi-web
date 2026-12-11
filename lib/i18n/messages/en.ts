@@ -920,7 +920,7 @@ export const enMessages = {
   "chat.enhanceErrorNoProvider": "The model's provider has no credentials configured.",
   "chat.enhanceErrorTimeout": "Enhancement timed out.",
   "chat.enhanceErrorFailed": "Enhancement failed.",
-  "chat.suggestHoldHint": "Hold to send",
+  "chat.suggestHoldHint": "Tap to fill, hold to send",
   "voiceCall.title": "Voice call",
   "voiceCall.connecting": "Connecting…",
   "voiceCall.hangup": "Hang up",

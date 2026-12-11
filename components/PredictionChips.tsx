@@ -5,8 +5,8 @@ import { useI18n } from "@/hooks/useI18n";
 
 /**
  * How long the pointer must stay on a chip to send its suggestion. A short tap
- * does nothing: the hold is what guards the direct send (a stray tap on the
- * transcript must not fire the user's next message).
+ * fills the composer's draft instead; the hold is what guards the direct send
+ * (a stray tap on the transcript must not fire the user's next message).
  */
 export const PREDICTION_CHIP_HOLD_MS = 600;
 
@@ -17,18 +17,20 @@ interface ChipProps {
   text: string;
   holdHint: string;
   onSend: (text: string) => void;
+  onFill: (text: string) => void;
 }
 
 /**
  * One suggestion chip (ADR 0010, the Input Prediction revision): a pill with a
- * press-and-hold send. Around its send icon a thin circular ring draws itself
- * clockwise from the 12-o'clock position (stroke-dashoffset over the circle's
- * circumference) while the hold runs, and the pill's background darkens toward
- * the pressed tone; completing the hold sends, releasing early snaps the ring
- * back to empty. The hold is a pointer affordance only: keyboard Enter/Space
- * sends immediately (the chip is a button), and a plain click/tap does nothing.
+ * tap-to-fill and a press-and-hold send. Around its send icon a thin circular
+ * ring draws itself clockwise from the 12-o'clock position (stroke-dashoffset
+ * over the circle's circumference) while the hold runs, and the pill's
+ * background darkens toward the pressed tone; completing the hold sends, and
+ * releasing early snaps the ring back to empty and fills the composer's draft
+ * with the suggestion. Dragging off the chip cancels without either. Keyboard
+ * Enter/Space fills, like the tap.
  */
-function PredictionChip({ text, holdHint, onSend }: ChipProps) {
+function PredictionChip({ text, holdHint, onSend, onFill }: ChipProps) {
   const [holding, setHolding] = useState(false);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -39,6 +41,13 @@ function PredictionChip({ text, holdHint, onSend }: ChipProps) {
     }
     setHolding(false);
   }, []);
+
+  // A release before the hold completed was a tap: fill the draft instead.
+  const endHoldWithTap = useCallback(() => {
+    const wasHolding = holdTimerRef.current !== null;
+    cancelHold();
+    if (wasHolding) onFill(text);
+  }, [cancelHold, onFill, text]);
 
   const startHold = useCallback(() => {
     if (holdTimerRef.current !== null) return;
@@ -68,7 +77,7 @@ function PredictionChip({ text, holdHint, onSend }: ChipProps) {
         e.preventDefault();
         startHold();
       }}
-      onPointerUp={cancelHold}
+      onPointerUp={endHoldWithTap}
       onPointerLeave={cancelHold}
       onPointerCancel={cancelHold}
       onContextMenu={(e) => e.preventDefault()}
@@ -76,7 +85,7 @@ function PredictionChip({ text, holdHint, onSend }: ChipProps) {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
         cancelHold();
-        onSend(text);
+        onFill(text);
       }}
       style={{
         display: "inline-flex",
@@ -149,16 +158,19 @@ function PredictionChip({ text, holdHint, onSend }: ChipProps) {
 interface Props {
   /** The parsed suggestion texts (lib/assist.ts's parseSuggestionTexts()). */
   texts: readonly string[];
-  /** Sends one chip's text as the user's next message. */
+  /** Sends one chip's text as the user's next message (the completed hold). */
   onSend: (text: string) => void;
+  /** Puts one chip's text into the composer's draft (a tap). */
+  onFill: (text: string) => void;
 }
 
 /**
  * Input Prediction's suggestion chips (ADR 0010): the row under the session's
- * last assistant message holding up to three hold-to-send pills. Rendered only
- * while useInputPrediction's chips show; sending or the next turn consumes them.
+ * last assistant message holding up to three pills. A tap fills the composer's
+ * draft; a completed hold sends the suggestion. Rendered only while
+ * useInputPrediction's chips show; sending or the next turn consumes them.
  */
-export function PredictionChips({ texts, onSend }: Props) {
+export function PredictionChips({ texts, onSend, onFill }: Props) {
   const { t } = useI18n();
   const holdHint = t("chat.suggestHoldHint");
 
@@ -168,7 +180,7 @@ export function PredictionChips({ texts, onSend }: Props) {
       style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}
     >
       {texts.filter((text) => text.trim().length > 0).map((text, index) => (
-        <PredictionChip key={`${index}-${text}`} text={text} holdHint={holdHint} onSend={onSend} />
+        <PredictionChip key={`${index}-${text}`} text={text} holdHint={holdHint} onSend={onSend} onFill={onFill} />
       ))}
     </div>
   );

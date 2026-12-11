@@ -920,7 +920,7 @@ export const zhCNLocale: LocalePlugin = {
     "chat.enhanceErrorNoProvider": "该模型服务商未配置凭据。",
     "chat.enhanceErrorTimeout": "增强超时。",
     "chat.enhanceErrorFailed": "增强失败。",
-    "chat.suggestHoldHint": "按住发送",
+    "chat.suggestHoldHint": "点按填入，按住发送",
     "voiceCall.title": "语音对话",
     "voiceCall.connecting": "连接中…",
     "voiceCall.hangup": "挂断",

@@ -19,7 +19,7 @@ const { PredictionChips, PREDICTION_CHIP_HOLD_MS } = await jiti.import("./Predic
 const { I18nProvider } = await jiti.import("@/hooks/useI18n");
 
 const render = (texts) => renderToStaticMarkup(
-  React.createElement(I18nProvider, null, React.createElement(PredictionChips, { texts, onSend() {} })),
+  React.createElement(I18nProvider, null, React.createElement(PredictionChips, { texts, onSend() {}, onFill() {} })),
 );
 
 test("the hold lasts about a second at most and the tap guard depends on it", () => {
@@ -30,9 +30,9 @@ test("each candidate renders as a pill button carrying the text and the hold hin
   const html = render(["Run the tests", "Commit the change"]);
   assert.match(html, /<button[^>]*type="button"/);
   assert.equal((html.match(/<button/g) ?? []).length, 2);
-  assert.match(html, /title="Hold to send"/);
-  assert.match(html, /aria-label="Run the tests — Hold to send"/);
-  assert.match(html, /aria-label="Commit the change — Hold to send"/);
+  assert.match(html, /title="Tap to fill, hold to send"/);
+  assert.match(html, /aria-label="Run the tests — Tap to fill, hold to send"/);
+  assert.match(html, /aria-label="Commit the change — Tap to fill, hold to send"/);
   assert.match(html, />Run the tests</);
   // dir="auto" keeps each candidate's own script aligned.
   assert.match(html, /dir="auto"/);
