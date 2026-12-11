@@ -13,7 +13,15 @@
 // event arrives: the caller keeps its polling fallback, so a stalled or refused stream costs delay,
 // never an answer.
 
-import type { AgentEventLike } from "../agent-event-wire";
+/**
+ * One event as the SSE wire carries it: this module reads the parsed JSON, not the
+ * typed internal events (upstream 0.21 typed those as `AnyAgentEvent`); the watcher
+ * only matches on `type`, `requestId`, `aborted` and `entryId`.
+ */
+interface AgentEventLike {
+  type: string;
+  [key: string]: unknown;
+}
 
 /** Resolved shape of a wait: the run ended, or this watcher learned nothing and the caller polls. */
 export type RunEndResult =
