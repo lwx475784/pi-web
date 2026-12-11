@@ -921,6 +921,7 @@ export const zhCNLocale: LocalePlugin = {
     "chat.enhanceErrorTimeout": "增强超时。",
     "chat.enhanceErrorFailed": "增强失败。",
     "chat.suggestHoldHint": "点按填入，按住发送",
+    "chat.unparsedToolCall": "未解析的工具调用 · {tool}",
     "chat.clearDraft": "清空草稿",
     "chat.enhanceRestore": "还原原提示词",
     "voiceCall.title": "语音对话",

@@ -173,6 +173,29 @@ export function isEmptyThinkingBlock(block: AssistantContentBlock, options: Disp
   return block.type === "thinking" && !block.deferred && !options.isStreaming && block.thinking.trim() === "";
 }
 
+/** The openers a model's text-form tool call starts with (the hermes/qwen XML family). */
+const TOOL_CALL_OPENERS = ["⟨tool_call>", "⟨tool_call>", "<function="] as const;
+
+/**
+ * A text block that is only tool-call markup: some open models behind
+ * OpenAI-compatible gateways write the call they meant to make as XML in the
+ * message text, and the provider hands it over as a plain text block because no
+ * structured `tool_calls` field carried it. pi stores what the provider
+ * returned, so the chat would otherwise draw raw tags; the display names the
+ * tool instead. Returns the tool name when the whole block is such markup and
+ * names a function, null otherwise — prose that merely starts with a tag, or a
+ * block without a `<function=name>` tag, stays raw.
+ */
+export function unparsedToolCallName(text: string): string | null {
+  const trimmed = text.trim();
+  if (!TOOL_CALL_OPENERS.some((opener) => trimmed.startsWith(opener))) return null;
+  // Markup-only grammar: tool-call tags, function/parameter tags, and the
+  // parameter values between them — nothing else.
+  const markupOnly = /^(?:\s|<\/?tool_call>|<function=[A-Za-z0-9_.-]+>|<\/?function>|<parameter=[A-Za-z0-9_.-]+>|<\/?parameter>|[^<>\n][^\n]*)+$/;
+  if (!markupOnly.test(trimmed)) return null;
+  return trimmed.match(/<function=([A-Za-z0-9_.-]+)>/)?.[1] ?? null;
+}
+
 export function getDisplayableAssistantBlocks(
   message: AssistantMessage,
   options: DisplayOptions = {},

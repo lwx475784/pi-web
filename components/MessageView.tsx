@@ -12,7 +12,7 @@ import { copyText } from "@/lib/clipboard";
 import { useI18n } from "@/hooks/useI18n";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { parseCompactionSummary } from "@/lib/compaction-summary";
-import { getAssistantErrorMessage, getThinkingPreview, hasAssistantAnswer, isAssistantAborted, isAssistantTruncated, isEmptyThinkingBlock, splitThinkingPieces } from "@/lib/message-display";
+import { getAssistantErrorMessage, getThinkingPreview, hasAssistantAnswer, isAssistantAborted, isAssistantTruncated, isEmptyThinkingBlock, splitThinkingPieces, unparsedToolCallName } from "@/lib/message-display";
 import { imageSrc } from "@/lib/image-content";
 import { stripAnsi } from "@/lib/ansi";
 import { sliceText } from "@/lib/text-cut";
@@ -956,6 +956,21 @@ function BlockView({ block, searchTarget, toolResults, toolsNotRun, isStreaming,
 }
 
 function TextBlock({ block, isStreaming, cwd, onOpenFile }: { block: TextContent; isStreaming?: boolean; cwd?: string; onOpenFile?: (filePath: string, target?: FileLinkTarget) => void }) {
+  const { t } = useI18n();
+  // A model's text-form tool call (lib/message-display.ts's unparsedToolCallName):
+  // one dimmed line naming the tool, not the raw tags.
+  const unparsedTool = useMemo(() => unparsedToolCallName(block.text), [block.text]);
+  if (unparsedTool !== null && !isStreaming) {
+    return (
+      <div
+        data-message-text
+        title={block.text}
+        style={{ fontSize: 12, color: "var(--text-muted)", padding: "2px 0" }}
+      >
+        {t("chat.unparsedToolCall", { tool: unparsedTool })}
+      </div>
+    );
+  }
   // pi's TUI hands the text to the terminal, which draws a model's escape sequences as styling;
   // a browser would show them as raw "[38;5;5m" (#1753).
   return <SafeMarkdownBody isStreaming={isStreaming} cwd={cwd} onOpenFile={onOpenFile}>{stripAnsi(block.text)}</SafeMarkdownBody>;
