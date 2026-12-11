@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
+import { useChipHoldGesture } from "@/hooks/useChipHoldGesture";
 
 /**
  * How long the pointer must stay on a chip to send its suggestion. A short tap
  * fills the composer's draft instead; the hold is what guards the direct send
- * (a stray tap on the transcript must not fire the user's next message).
+ * (a stray tap on the transcript must not fire the user's next message). The
+ * hold's haptics — the charge train, its threshold jump and the release-confirm
+ * pulses — live in lib/chip-haptics.ts and hooks/useChipHoldGesture.ts.
  */
 export const PREDICTION_CHIP_HOLD_MS = 600;
 
@@ -22,48 +24,16 @@ interface ChipProps {
 
 /**
  * One suggestion chip (ADR 0010, the Input Prediction revision): a pill with a
- * tap-to-fill and a press-and-hold send. Around its send icon a thin circular
- * ring draws itself clockwise from the 12-o'clock position (stroke-dashoffset
- * over the circle's circumference) while the hold runs, and the pill's
- * background darkens toward the pressed tone; completing the hold sends, and
- * releasing early snaps the ring back to empty and fills the composer's draft
- * with the suggestion. Dragging off the chip cancels without either. Keyboard
+ * tap-to-fill and a Haptic Charge-and-Release hold-to-send. Around its send icon
+ * a thin circular ring draws itself clockwise from the 12-o'clock position
+ * (stroke-dashoffset over the circle's circumference) while the hold runs, and
+ * the pill's background darkens toward the pressed tone; completing the hold
+ * sends, and releasing early snaps the ring back to empty and fills the
+ * composer's draft. Dragging off the chip cancels without either. Keyboard
  * Enter/Space fills, like the tap.
  */
 function PredictionChip({ text, holdHint, onSend, onFill }: ChipProps) {
-  const [holding, setHolding] = useState(false);
-  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const cancelHold = useCallback(() => {
-    if (holdTimerRef.current !== null) {
-      clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-    setHolding(false);
-  }, []);
-
-  // A release before the hold completed was a tap: fill the draft instead.
-  const endHoldWithTap = useCallback(() => {
-    const wasHolding = holdTimerRef.current !== null;
-    cancelHold();
-    if (wasHolding) onFill(text);
-  }, [cancelHold, onFill, text]);
-
-  const startHold = useCallback(() => {
-    if (holdTimerRef.current !== null) return;
-    setHolding(true);
-    holdTimerRef.current = setTimeout(() => {
-      holdTimerRef.current = null;
-      setHolding(false);
-      onSend(text);
-    }, PREDICTION_CHIP_HOLD_MS);
-  }, [onSend, text]);
-
-  // Unmounting mid-hold (a session switch, the chips consumed) must not leave
-  // the send firing into nothing.
-  useEffect(() => () => {
-    if (holdTimerRef.current !== null) clearTimeout(holdTimerRef.current);
-  }, []);
+  const { holding, handlers } = useChipHoldGesture({ holdMs: PREDICTION_CHIP_HOLD_MS, text, onSend, onFill });
 
   return (
     <button
@@ -71,22 +41,12 @@ function PredictionChip({ text, holdHint, onSend, onFill }: ChipProps) {
       dir="auto"
       title={holdHint}
       aria-label={`${text} — ${holdHint}`}
-      onPointerDown={(e) => {
-        // The hold is the gesture; the browser's own click, selection and
-        // touch behaviours (scroll, long-press menu) stand aside for it.
-        e.preventDefault();
-        startHold();
-      }}
-      onPointerUp={endHoldWithTap}
-      onPointerLeave={cancelHold}
-      onPointerCancel={cancelHold}
+      onPointerDown={handlers.onPointerDown}
+      onPointerUp={handlers.onPointerUp}
+      onPointerLeave={handlers.onPointerLeave}
+      onPointerCancel={handlers.onPointerCancel}
       onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => {
-        if (e.key !== "Enter" && e.key !== " ") return;
-        e.preventDefault();
-        cancelHold();
-        onFill(text);
-      }}
+      onKeyDown={handlers.onKeyDown}
       style={{
         display: "inline-flex",
         alignItems: "center",

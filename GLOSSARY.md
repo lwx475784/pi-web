@@ -23,3 +23,7 @@ _Avoid_: Rewrite, polish
 **Input Prediction**:
 A background suggestion of the user's next sentences, shown as hold-to-send chips below the last reply after a turn ends. Distinct from the composer's file and command completion, which predicts tokens, not sentences.
 _Avoid_: Autocomplete, completion
+
+**Haptic Charge-and-Release**:
+The tactile pattern of a press-and-hold control: the hold ramps vibration strength toward the action's threshold (the charge), and completing or tapping the control answers with a distinct confirm pulse (the release confirm). A cancelled hold answers with nothing.
+_Avoid_: Haptic buzz, rumble feedback
