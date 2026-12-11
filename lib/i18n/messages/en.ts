@@ -921,6 +921,8 @@ export const enMessages = {
   "chat.enhanceErrorTimeout": "Enhancement timed out.",
   "chat.enhanceErrorFailed": "Enhancement failed.",
   "chat.suggestHoldHint": "Tap to fill, hold to send",
+  "chat.clearDraft": "Clear draft",
+  "chat.enhanceRestore": "Restore original prompt",
   "voiceCall.title": "Voice call",
   "voiceCall.connecting": "Connecting…",
   "voiceCall.hangup": "Hang up",

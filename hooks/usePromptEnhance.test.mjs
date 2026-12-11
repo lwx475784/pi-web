@@ -200,3 +200,52 @@ test("an error surfaces its classified kind and clears itself", async () => {
     fetchMock.restore();
   }
 });
+test("a finished rewrite leaves the pre-run draft restorable, and restoring puts it back", async () => {
+  const fetchMock = setupFetch();
+  try {
+    const { hook, applied } = renderEnhance();
+    hook.result.start();
+    await settle();
+    hook.flush();
+    fetchMock.server.stream.push(event("done", { text: "Hello world" }));
+    fetchMock.server.stream.close();
+    await settle();
+    hook.flush();
+    assert.equal(hook.result.restoreOriginal, "the draft");
+    assert.deepEqual(applied, ["Hello world"]);
+
+    hook.result.restore();
+    await settle();
+    hook.flush();
+    assert.deepEqual(applied, ["Hello world", "the draft"]);
+    assert.equal(hook.result.restoreOriginal, null, "restoring drops the memory");
+  } finally {
+    fetchMock.restore();
+  }
+});
+
+test("cancelling with a partial also leaves the pre-run draft restorable; dismiss drops it", async () => {
+  const fetchMock = setupFetch();
+  try {
+    const { hook, applied } = renderEnhance();
+    hook.result.start();
+    await settle();
+    hook.flush();
+    fetchMock.server.stream.push(event("delta", { text: "Hel" }));
+    await settle();
+    hook.flush();
+    hook.result.cancel();
+    await settle();
+    hook.flush();
+    assert.deepEqual(applied, ["Hel"], "the partial lands in the draft");
+    assert.equal(hook.result.restoreOriginal, "the draft");
+
+    hook.result.dismissRestore();
+    await settle();
+    hook.flush();
+    assert.equal(hook.result.restoreOriginal, null);
+    assert.deepEqual(applied, ["Hel"], "dismiss does not touch the draft");
+  } finally {
+    fetchMock.restore();
+  }
+});

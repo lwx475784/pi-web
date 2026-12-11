@@ -921,6 +921,8 @@ export const ruLocale: LocalePlugin = {
     "chat.enhanceErrorTimeout": "Время улучшения промпта истекло.",
     "chat.enhanceErrorFailed": "Не удалось улучшить промпт.",
     "chat.suggestHoldHint": "Коснитесь — в черновик, удерживайте — отправить",
+    "chat.clearDraft": "Очистить черновик",
+    "chat.enhanceRestore": "Вернуть исходный запрос",
     "voiceCall.title": "Голосовой звонок",
     "voiceCall.connecting": "Подключение…",
     "voiceCall.hangup": "Завершить",

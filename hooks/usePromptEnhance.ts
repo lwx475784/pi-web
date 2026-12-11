@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
   cancelAssistRun,
   collectEnhanceContext,
@@ -25,6 +25,12 @@ import {
  * arrived; the server's live run is stopped with DELETE /api/assist. A run
  * that ends `aborted` on its own (another request replaced it server-side)
  * resets quietly, as a stop does.
+ *
+ * Restore: every run that changes the draft (a finished rewrite, or a cancel
+ * with a partial) remembers the draft as it was before the run, and the
+ * composer offers a one-click restore of it. The memory is dropped by a new
+ * run (which captures its own before-state), by restoring, by sending, by
+ * clearing the draft, and by switching sessions.
  */
 
 /** How long a classified error message stays near the composer before it clears itself. */
@@ -45,6 +51,12 @@ export interface UsePromptEnhanceResult {
   state: EnhanceRunState;
   start: () => void;
   cancel: () => void;
+  /** The draft as it was before the last draft-changing run, or null when nothing is restorable. */
+  restoreOriginal: string | null;
+  /** Puts the remembered draft back (one undoable edit) and drops the memory. */
+  restore: () => void;
+  /** Drops the memory without touching the draft (send, clear, session switch). */
+  dismissRestore: () => void;
 }
 
 export function usePromptEnhance(options: UsePromptEnhanceOptions): UsePromptEnhanceResult {
@@ -55,6 +67,11 @@ export function usePromptEnhance(options: UsePromptEnhanceOptions): UsePromptEnh
   optionsRef.current = options;
   const controllerRef = useRef<AbortController | null>(null);
   const accumulatedRef = useRef("");
+  /** The draft as it was when the live run started: what a cancel restores. */
+  const draftBeforeRunRef = useRef("");
+  const [restoreOriginal, setRestoreOriginal] = useState<string | null>(null);
+  const restoreRef = useRef(restoreOriginal);
+  restoreRef.current = restoreOriginal;
 
   // The error message is transient: it clears itself after a while.
   useEffect(() => {
@@ -79,6 +96,7 @@ export function usePromptEnhance(options: UsePromptEnhanceOptions): UsePromptEnh
     const controller = new AbortController();
     controllerRef.current = controller;
     accumulatedRef.current = "";
+    draftBeforeRunRef.current = draft;
     dispatch({ type: "begin" });
 
     void (async () => {
@@ -127,7 +145,10 @@ export function usePromptEnhance(options: UsePromptEnhanceOptions): UsePromptEnh
             controllerRef.current = null;
             // The draft is replaced by the rewrite; an empty rewrite keeps what
             // was typed. A suggest run's done (no text) is not this hook's.
-            if ("text" in event && event.text) onApplyText(event.text);
+            if ("text" in event && event.text) {
+              setRestoreOriginal(draft);
+              onApplyText(event.text);
+            }
           } else if (event.phase === "error") {
             controllerRef.current = null;
           }
@@ -151,8 +172,22 @@ export function usePromptEnhance(options: UsePromptEnhanceOptions): UsePromptEnh
     const partial = accumulatedRef.current;
     accumulatedRef.current = "";
     dispatch({ type: "cancel" });
-    if (partial) optionsRef.current.onApplyText(partial);
+    if (partial) {
+      setRestoreOriginal(draftBeforeRunRef.current);
+      optionsRef.current.onApplyText(partial);
+    }
   }, []);
 
-  return { state, start, cancel };
+  const restore = useCallback(() => {
+    const original = restoreRef.current;
+    if (original === null) return;
+    setRestoreOriginal(null);
+    optionsRef.current.onApplyText(original);
+  }, []);
+
+  const dismissRestore = useCallback(() => {
+    setRestoreOriginal(null);
+  }, []);
+
+  return { state, start, cancel, restoreOriginal, restore, dismissRestore };
 }

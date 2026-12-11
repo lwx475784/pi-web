@@ -659,6 +659,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     getMessages: getAssistContext ?? (() => null),
     onApplyText: applyEnhanceText,
   });
+  // Stable identity for the callbacks below: the hook's result object is new
+  // every render, its members are not.
+  const dismissEnhanceRestore = enhance.dismissRestore;
 
   useImperativeHandle(ref, () => ({
     addSessionReference,
@@ -1017,11 +1020,13 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     setAtQuery(null);
     setHashQuery(null);
     setHistoryMenuOpen(false);
+    // The restore memory belongs to the session left behind.
+    dismissEnhanceRestore();
     setAttachedImages((prev) => {
       prev.forEach(revokeImagePreview);
       return nextImages;
     });
-  }, [draftKey]);
+  }, [draftKey, dismissEnhanceRestore]);
 
   const resizeTextarea = useCallback(() => {
     const ta = textareaRef.current;
@@ -1099,19 +1104,23 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     holdStoredDraft,
   }), [attachedImages.length, clearInput, onBuiltinCommand]);
 
-  const handleSend = useCallback(() => sendDraft({
-    value,
-    attachedImages,
-    attachedReferencesRef,
-    onAudioUnlock,
-    isStreaming,
-    runBuiltinCommand,
-    clearInput,
-    onSend,
-    // A send closes the dictation the way Escape does: whatever the mic had
-    // already transcribed belongs to this message, and the next one starts clean.
-    voiceCancel,
-  }), [value, attachedImages, isStreaming, runBuiltinCommand, onSend, clearInput, onAudioUnlock, voiceCancel]);
+  const handleSend = useCallback(() => {
+    // A send consumes the draft: any enhance-restore memory goes with it.
+    dismissEnhanceRestore();
+    return sendDraft({
+      value,
+      attachedImages,
+      attachedReferencesRef,
+      onAudioUnlock,
+      isStreaming,
+      runBuiltinCommand,
+      clearInput,
+      onSend,
+      // A send closes the dictation the way Escape does: whatever the mic had
+      // already transcribed belongs to this message, and the next one starts clean.
+      voiceCancel,
+    });
+  }, [value, attachedImages, isStreaming, runBuiltinCommand, onSend, clearInput, onAudioUnlock, voiceCancel, dismissEnhanceRestore]);
 
   // Prompt Enhancement (ADR 0010): the ✦ control sits left of the send button,
   // the row that sends the draft it rewrites; disabled with an empty draft, a
@@ -1127,6 +1136,70 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
       onStart={enhance.start}
       onCancel={enhance.cancel}
     />
+  ) : null;
+
+  // One-click restore of the draft as it was before the last draft-changing
+  // enhancement run (ADR 0010): left of the ✦ control while a memory exists.
+  // Putting it back is one undoable edit; the memory is then dropped.
+  const enhanceRestoreControl = !compact && enhance.restoreOriginal !== null ? (
+    <button
+      type="button"
+      onClick={enhance.restore}
+      title={t("chat.enhanceRestore")}
+      aria-label={t("chat.enhanceRestore")}
+      style={{
+        flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+        width: controlSize, height: controlSize, padding: 0,
+        background: "none", border: "none", borderRadius: 9,
+        color: "var(--text-muted)", cursor: "pointer",
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = "var(--bg-hover)";
+        e.currentTarget.style.color = "var(--text)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = "none";
+        e.currentTarget.style.color = "var(--text-muted)";
+      }}
+    >
+      <svg width={isMobile ? 18 : 15} height={isMobile ? 18 : 15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+      </svg>
+    </button>
+  ) : null;
+
+  // One-click clear of the whole draft (text, images, references): only while
+  // there is something to clear, and it drops any enhance-restore memory.
+  const clearDraftControl = !compact && (value.trim() || attachedImages.length || attachedReferences.length) ? (
+    <button
+      type="button"
+      onClick={() => {
+        clearInput();
+        enhance.dismissRestore();
+      }}
+      title={t("chat.clearDraft")}
+      aria-label={t("chat.clearDraft")}
+      style={{
+        flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+        width: controlSize, height: controlSize, padding: 0,
+        background: "none", border: "none", borderRadius: 9,
+        color: "var(--text-muted)", cursor: "pointer",
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = "var(--bg-hover)";
+        e.currentTarget.style.color = "var(--text)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = "none";
+        e.currentTarget.style.color = "var(--text-muted)";
+      }}
+    >
+      <svg width={isMobile ? 18 : 15} height={isMobile ? 18 : 15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9 9l6 6M15 9l-6 6" />
+      </svg>
+    </button>
   ) : null;
 
   const slashQuery = !compact && value.startsWith("/") && !/\s/.test(value.slice(1))
@@ -2655,6 +2728,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
 
           {isStreaming && !bashMode ? (
             <div style={{ display: "flex", alignItems: "stretch", gap: 6, flexShrink: 0, alignSelf: "flex-end" }}>
+              {enhanceRestoreControl}
               {enhanceControl}
               {onSideChat && (
                 <button
@@ -2728,6 +2802,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             </div>
           ) : (
             <div style={{ display: "flex", alignItems: "flex-end", gap: 2, flexShrink: 0, alignSelf: "flex-end" }}>
+              {enhanceRestoreControl}
               {enhanceControl}
               <button
                 onClick={handleSend}
@@ -2840,6 +2915,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             {onVoiceCall && !compact && (
               <VoiceCallButton isMobile={isMobile} controlSize={controlSize} onStart={onVoiceCall} />
             )}
+            {clearDraftControl}
             {/* Model selector - visible always, busy while a switch is pending; a switch during a run applies from its next request */}
             {(modelOptions.length > 0 || model || modelError) && onModelChange && (
               <ModelSelector

@@ -923,6 +923,8 @@ export const koLocale: LocalePlugin = {
     "chat.enhanceErrorTimeout": "강화 시간이 초과되었습니다.",
     "chat.enhanceErrorFailed": "프롬프트 강화에 실패했습니다.",
     "chat.suggestHoldHint": "탭하여 입력, 길게 눌러 전송",
+    "chat.clearDraft": "초안 지우기",
+    "chat.enhanceRestore": "원본 프롬프트 복원",
     "voiceCall.title": "음성 통화",
     "voiceCall.connecting": "연결 중…",
     "voiceCall.hangup": "통화 종료",
