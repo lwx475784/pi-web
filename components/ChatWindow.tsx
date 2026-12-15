@@ -452,8 +452,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   const hasStreamingContent = useStreamingSelector(streamingStore, selectHasStreamingContent);
   // The Work Process Level: how much of each turn's process the transcript
   // shows. It decides rendering alone; the session data and events are untouched.
-  const workProcessLevel = useWorkProcessLevel();
-  const processRendering = getWorkProcessRendering(workProcessLevel);
+  const processRendering = getWorkProcessRendering(useWorkProcessLevel());
   const getStreamingMessage = useCallback(() => streamingStore.getState().streamingMessage, [streamingStore]);
   const sessionBusy = agentRunning || bashRunning;
   // Input Prediction (ADR 0010): after a turn in this session finishes normally,
@@ -1353,8 +1352,12 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                   const message = isFinal && finalOptions ? finalOptions.message : processMessage;
                   // The final message's notices go under its answer when it has one.
                   const withNotices = isFinal && finalOptions ? finalOptions.withNotices : true;
-                  const blocks = getDisplayableAssistantBlocks(message)
-                    .filter((block) => !(options.hideThinking && block.type === "thinking"));
+                  const displayableBlocks = getDisplayableAssistantBlocks(message);
+                  // A search hit reveals the step even when the level hides its rows.
+                  revealProcess ||= Boolean(pendingSearchScroll && entryIds[processIdx] === pendingSearchScroll.entryId && (!searchBlock || displayableBlocks.includes(searchBlock)));
+                  const blocks = options.hideThinking
+                    ? displayableBlocks.filter((block) => block.type !== "thinking")
+                    : displayableBlocks;
                   if (blocks.length === 0) {
                     // Only notice lines, from steps that show nothing else: no fold for them.
                     const notices = withNotices ? getTranscriptNotices(processMessage) : [];
@@ -1364,7 +1367,6 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                   refIdx ??= visibleRefIndexByMessage.get(processIdx);
                   toolCallCount += countToolCallBlocks(blocks);
                   messageCount += 1;
-                  revealProcess ||= Boolean(pendingSearchScroll && entryIds[processIdx] === pendingSearchScroll.entryId && (!searchBlock || blocks.includes(searchBlock)));
                   views.push(renderMessage(processIdx, {
                     attachRef: false,
                     keyPrefix: "process",
@@ -1431,7 +1433,11 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                             key={`process-group-${messageKeys[groupStartIdx]}`}
                             ref={liveRefIdx === undefined ? undefined : (el) => { messageRefs.current[liveRefIdx] = el; }}
                           >
-                            <ProcessDetailsGroup key="unanswered" messageCount={live.messageCount} toolCallCount={live.toolCallCount} t={t}>
+                            {/* Keyed apart from the finished turn's: the run's end must
+                                remount the group, so #906's open-without-an-answer and
+                                the collapsed-with-an-answer default both apply. A search
+                                hit on the running turn opens it, as the finished group's. */}
+                            <ProcessDetailsGroup key="live" messageCount={live.messageCount} toolCallCount={live.toolCallCount} reveal={live.revealProcess} t={t}>
                               {live.views}
                             </ProcessDetailsGroup>
                           </div>,
@@ -1466,11 +1472,11 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
 
                 // Simple hides the whole process area; a search hit reveals its turn's.
                 let processGroupRendered = false;
-                if (workProcessLevel === "simple" && !collected.revealProcess) {
-                  // Nothing renders: the conversation and its results are all.
-                } else if (collected.messageCount === 0) {
+                const processHidden = !processRendering.showProcessRows && !collected.revealProcess;
+                if (!processHidden && collected.messageCount === 0) {
+                  // Only notice lines, from steps that show nothing else: no fold for them.
                   rendered.push(...processViews);
-                } else if (processViews.length > 0) {
+                } else if (!processHidden && processViews.length > 0) {
                   const answered = collapsesProcessDetails(finalAnswerMessage);
                   // The steps inside the fold: the final message's own notices and usage go under its answer.
                   const foldedMessages = messages.slice(userIdx + 1, finalAnswerMessage ? finalAssistantIdx : finalAssistantIdx + 1);
