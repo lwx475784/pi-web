@@ -1,14 +1,13 @@
 import { existsSync, mkdirSync, statSync, unlinkSync, writeFileSync } from "fs";
 import { join, sep } from "path";
 import { DefaultResourceLoader, getAgentDir } from "@earendil-works/pi-coding-agent";
-
-export const PROMPT_NAME_MAX_LENGTH = 64;
-export const PROMPT_CONTENT_MAX_LENGTH = 60_000;
-export const PROMPT_DESCRIPTION_MAX_LENGTH = 200;
-export const PROMPT_ARGUMENT_HINT_MAX_LENGTH = 60;
-
-/** A command name doubles as a file name: letters, digits, dots, dashes and underscores, no leading dash. */
-const PROMPT_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+import {
+  PROMPT_ARGUMENT_HINT_MAX_LENGTH,
+  PROMPT_CONTENT_MAX_LENGTH,
+  PROMPT_DESCRIPTION_MAX_LENGTH,
+  PROMPT_NAME_MAX_LENGTH,
+  PROMPT_NAME_PATTERN,
+} from "./prompts-limits";
 
 export interface PromptTemplateInfo {
   name: string;
@@ -26,9 +25,9 @@ export interface PromptTemplateInput {
   content: string;
 }
 
-/** A mutation's answer: the saved template, or the status and message that refused it. */
+/** A mutation's answer: the saved template (deletion carries none), or the refusal. */
 export type PromptMutationResult =
-  | { ok: true; template: PromptTemplateInfo }
+  | { ok: true; template?: PromptTemplateInfo }
   | { ok: false; status: number; error: string; code?: string };
 
 /** Where Settings › Prompt Templates manages files: pi's own global prompt directory. */
@@ -72,6 +71,15 @@ export async function listPromptTemplates(): Promise<PromptTemplateInfo[]> {
     .sort((a, b) => b.mtimeMs - a.mtimeMs || a.name.localeCompare(b.name));
 }
 
+/** What is wrong with a name field, or null when it is one pi can load. */
+function nameFieldError(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return "Name is required";
+  const name = value.trim();
+  if (name.length > PROMPT_NAME_MAX_LENGTH) return `Name must be ${PROMPT_NAME_MAX_LENGTH} characters or fewer`;
+  if (!PROMPT_NAME_PATTERN.test(name)) return "Name may only contain letters, digits, dots, dashes and underscores";
+  return null;
+}
+
 /** The field limits, or null when the input satisfies them. */
 function validateTemplateInput(input: {
   name?: unknown;
@@ -79,10 +87,8 @@ function validateTemplateInput(input: {
   argumentHint?: unknown;
   content?: unknown;
 }): string | null {
-  if (typeof input.name !== "string" || !input.name.trim()) return "Name is required";
-  const name = input.name.trim();
-  if (name.length > PROMPT_NAME_MAX_LENGTH) return `Name must be ${PROMPT_NAME_MAX_LENGTH} characters or fewer`;
-  if (!PROMPT_NAME_PATTERN.test(name)) return "Name may only contain letters, digits, dots, dashes and underscores";
+  const nameError = nameFieldError(input.name);
+  if (nameError) return nameError;
   if (typeof input.content !== "string" || !input.content.trim()) return "Content is required";
   if (input.content.trim().length > PROMPT_CONTENT_MAX_LENGTH) return `Content must be ${PROMPT_CONTENT_MAX_LENGTH.toLocaleString("en-US")} characters or fewer`;
   if (input.description !== undefined && typeof input.description !== "string") return "Description must be text";
@@ -142,9 +148,6 @@ export async function savePromptTemplate(
 ): Promise<PromptMutationResult> {
   const invalid = validateTemplateInput(input);
   if (invalid) return { ok: false, status: 400, error: invalid };
-  if (input.newName !== undefined && (typeof input.newName !== "string" || !input.newName.trim())) {
-    return { ok: false, status: 400, error: "Name is required" };
-  }
   const name = (input.name as string).trim();
   const filePath = templatePath(name);
   const stale = stalenessRefusal(filePath, input.baseMtimeMs);
@@ -153,10 +156,9 @@ export async function savePromptTemplate(
   let targetName = name;
   let targetPath = filePath;
   if (input.newName !== undefined) {
+    const newNameError = nameFieldError(input.newName);
+    if (newNameError) return { ok: false, status: 400, error: newNameError };
     const newName = (input.newName as string).trim();
-    if (newName.length > PROMPT_NAME_MAX_LENGTH || !PROMPT_NAME_PATTERN.test(newName)) {
-      return { ok: false, status: 400, error: validateTemplateInput({ ...input, name: newName }) ?? "Invalid name" };
-    }
     targetName = newName;
     targetPath = templatePath(newName);
     if (newName !== name && existsSync(targetPath)) {
@@ -187,5 +189,5 @@ export async function deletePromptTemplate(input: { name?: unknown; baseMtimeMs?
   const stale = stalenessRefusal(filePath, input.baseMtimeMs);
   if (stale) return { ok: false, ...stale };
   unlinkSync(filePath);
-  return { ok: true, template: { name: input.name.trim(), description: "", content: "", filePath, mtimeMs: 0 } };
+  return { ok: true };
 }

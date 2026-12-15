@@ -18,7 +18,7 @@ function refusal({ status, error, code }: Refusal) {
   return NextResponse.json(code ? { error, code } : { error }, { status });
 }
 
-function saved(result: { ok: true; template: unknown } | (Refusal & { ok: false })) {
+function saved(result: { ok: true; template?: unknown } | (Refusal & { ok: false })) {
   if (!result.ok) return refusal(result);
   return NextResponse.json({ template: result.template });
 }

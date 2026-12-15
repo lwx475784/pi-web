@@ -8,7 +8,9 @@ import {
   PROMPT_CONTENT_MAX_LENGTH,
   PROMPT_DESCRIPTION_MAX_LENGTH,
   PROMPT_NAME_MAX_LENGTH,
-} from "@/lib/prompts-service";
+  PROMPT_NAME_PATTERN,
+} from "@/lib/prompts-limits";
+import { sameSettingsDraft } from "@/lib/settings-draft";
 import { formatRelativeTime } from "@/lib/i18n/format";
 import { copyText } from "@/lib/clipboard";
 import { readJsonBody, readJsonOrThrow } from "@/lib/fetch-json";
@@ -38,7 +40,6 @@ import {
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 200;
-const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /** The first meaningful line of a template, for a list row's summary. */
 export function templateSummary(template: Pick<PromptTemplateInfo, "description" | "content">): string {
@@ -182,19 +183,22 @@ export function PromptsConfig({
   }, [detailNavigation, selectedName]);
 
   // A form whose fields differ from what it opened with is a draft.
-  const dirty = form.editing !== null
-    && (fields.name !== initialFields.name
-      || fields.content !== initialFields.content
-      || (fields.description ?? "") !== (initialFields.description ?? "")
-      || (fields.argumentHint ?? "") !== (initialFields.argumentHint ?? ""));
+  const dirty = form.editing !== null && !sameSettingsDraft(fields, initialFields);
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
   const trimmedName = fields.name.trim();
-  const nameValid = NAME_PATTERN.test(trimmedName) && trimmedName.length <= PROMPT_NAME_MAX_LENGTH;
-  const contentValid = fields.content.trim().length > 0 && fields.content.trim().length <= PROMPT_CONTENT_MAX_LENGTH;
-  const formValid = nameValid && contentValid;
+  // Each refusal names its own cause: empty, over the cap, or a bad character.
+  const nameError = !trimmedName
+    ? t("prompts.nameRequired")
+    : trimmedName.length > PROMPT_NAME_MAX_LENGTH
+      ? t("prompts.nameTooLong")
+      : !PROMPT_NAME_PATTERN.test(trimmedName)
+        ? t("prompts.nameInvalid")
+        : null;
+  const contentOverCap = fields.content.trim().length > PROMPT_CONTENT_MAX_LENGTH;
+  const formValid = !nameError && fields.content.trim().length > 0 && !contentOverCap;
 
   const submit = useCallback(async () => {
     if (!formValid || saving) return;
@@ -385,8 +389,8 @@ export function PromptsConfig({
                   spellCheck={false}
                 />
                 <span id="prompts-name-hint" className="config-prompts-field-hint">{t("prompts.nameHint")}</span>
-                {trimmedName && !nameValid && (
-                  <span role="alert" className="config-prompts-field-error">{t("prompts.nameInvalid")}</span>
+                {nameError && (
+                  <span role="alert" className="config-prompts-field-error">{nameError}</span>
                 )}
               </ConfigField>
               <ConfigField label={t("prompts.descriptionField")}>
@@ -399,7 +403,7 @@ export function PromptsConfig({
                   className="config-prompts-input"
                 />
                 <span className="config-prompts-field-hint">
-                  {t("prompts.descriptionHint")} · {(fields.description ?? "").length}/{PROMPT_DESCRIPTION_MAX_LENGTH}
+                  {(fields.description ?? "").length}/{PROMPT_DESCRIPTION_MAX_LENGTH}
                 </span>
               </ConfigField>
               <ConfigField label={t("prompts.argumentHint")}>
@@ -428,10 +432,13 @@ export function PromptsConfig({
                 />
                 <span id="prompts-content-hint" className="config-prompts-field-hint">
                   {t("prompts.placeholdersHint")} · {fields.content.length.toLocaleString(locale)}/{PROMPT_CONTENT_MAX_LENGTH.toLocaleString(locale)}
-                  {fields.content.length > PROMPT_CONTENT_MAX_LENGTH && (
+                  {contentOverCap && (
                     <span role="alert" className="config-prompts-field-error"> {t("prompts.limitReached")}</span>
                   )}
                 </span>
+                {!fields.content.trim() && (
+                  <span role="alert" className="config-prompts-field-error">{t("prompts.contentRequired")}</span>
+                )}
               </ConfigField>
               {form.stale && (
                 <div role="alert" className="config-prompts-stale">
