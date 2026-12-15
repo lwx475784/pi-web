@@ -713,14 +713,7 @@
 
 /* Settings › Prompt Templates */
 .config-prompts-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 10px 8px;
-}
-
-.config-prompts-toolbar .config-list-action {
-  flex-shrink: 0;
+  padding: 10px 8px 6px;
 }
 
 .config-prompts-search {

@@ -318,9 +318,6 @@ export function PromptsConfig({
               aria-label={t("prompts.searchPlaceholder")}
               className="config-prompts-search"
             />
-            <ConfigListAction onClick={openCreate} active={form.editing === "create"}>
-              {t("prompts.new")}
-            </ConfigListAction>
           </div>
           <ConfigSidebarList>
             {loading ? (
@@ -372,6 +369,9 @@ export function PromptsConfig({
               </ConfigButton>
             </div>
           )}
+          <ConfigListAction onClick={openCreate} active={form.editing === "create"}>
+            {t("prompts.new")}
+          </ConfigListAction>
         </ConfigSidebar>
 
         <ConfigDetail>
