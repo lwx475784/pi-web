@@ -12,6 +12,8 @@ import {
 } from "@/lib/prompts-limits";
 import { sameSettingsDraft } from "@/lib/settings-draft";
 import { formatRelativeTime } from "@/lib/i18n/format";
+import { useCommandUsage } from "@/hooks/useCommandUsage";
+import { sortByCommandUsage } from "@/lib/command-usage";
 import { MarkdownBody } from "./MarkdownBody";
 import { copyText } from "@/lib/clipboard";
 import { readJsonBody, readJsonOrThrow } from "@/lib/fetch-json";
@@ -81,6 +83,9 @@ export function PromptsConfig({
   const { t, locale } = useI18n();
   const detailNavigation = useConfigDetailNavigation();
   const [templates, setTemplates] = useState<PromptTemplateInfo[]>([]);
+  // The Usage Ledger (ADR 0011): rows order by how often the template's
+  // command is used; the route's mtime order breaks ties.
+  const commandUsage = useCommandUsage();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedName, setSelectedName] = useState<string | null>(null);
@@ -131,12 +136,16 @@ export function PromptsConfig({
 
   const filtered = useMemo(() => {
     const needle = debouncedQuery.trim().toLowerCase();
-    if (!needle) return templates;
-    return templates.filter((template) =>
-      template.name.toLowerCase().includes(needle)
-      || template.content.toLowerCase().includes(needle)
-      || template.description.toLowerCase().includes(needle));
-  }, [templates, debouncedQuery]);
+    const matched = !needle
+      ? templates
+      : templates.filter((template) =>
+        template.name.toLowerCase().includes(needle)
+        || template.content.toLowerCase().includes(needle)
+        || template.description.toLowerCase().includes(needle));
+    // The Usage Ledger (ADR 0011) orders the list: most used first, the
+    // route's mtime order breaking ties and deciding for never-used templates.
+    return sortByCommandUsage(matched, commandUsage, (template) => template.name);
+  }, [templates, debouncedQuery, commandUsage]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);

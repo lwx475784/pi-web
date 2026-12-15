@@ -50,6 +50,8 @@ import { MarkdownBody } from "./MarkdownBody";
 import type { Translate } from "@/lib/i18n/types";
 import { readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
+import { useCommandUsage } from "@/hooks/useCommandUsage";
+import { sortByCommandUsage } from "@/lib/command-usage";
 
 type SkillScope = "global" | "project" | "path";
 function sourceLabel(skill: Skill): SkillScope {
@@ -650,6 +652,10 @@ export function SkillsConfig({
 }) {
   const { t } = useI18n();
   const [skills, setSkills] = useState<Skill[]>([]);
+  // The Usage Ledger (ADR 0011): rows order by how often the skill's command
+  // is used; within a frequency the dormancy order and the list's own order
+  // decide, so a ledger outage or a fresh install changes nothing.
+  const commandUsage = useCommandUsage();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(() => getLastSettingsSelection("skills", cwd));
@@ -1034,7 +1040,12 @@ export function SkillsConfig({
                             {grpLabel}
                           </ConfigSidebarGroupLabel>
                           {groupStatus?.group === grpLabel && <ConfigSidebarGroupStatus error={groupStatus.error} />}
-                          {orderSkillsByDormancy(grpSkills).map(renderSkillRow)}
+                          {sortByCommandUsage(
+                            orderSkillsByDormancy(grpSkills),
+                            commandUsage,
+                            (skill) => `skill:${skill.name}`,
+                            (a, b) => (a.filePath < b.filePath ? -1 : a.filePath > b.filePath ? 1 : 0),
+                          ).map(renderSkillRow)}
                         </div>
                       );
                     },

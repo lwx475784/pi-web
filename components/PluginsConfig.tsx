@@ -11,6 +11,7 @@ import type {
   ProjectTrustStatus,
 } from "@/lib/api-types";
 import { useI18n } from "@/hooks/useI18n";
+import { useCommandUsage } from "@/hooks/useCommandUsage";
 import { shortenPath } from "@/lib/display-path";
 import {
   getLastSettingsSelection,
@@ -593,15 +594,49 @@ export function PluginsConfig({
 
   const packages = useMemo(() => data?.packages ?? [], [data?.packages]);
   const standaloneExtensions = useMemo(() => data?.standaloneExtensions ?? [], [data?.standaloneExtensions]);
+  // The Usage Ledger (ADR 0011): a package's rows order by the total use of
+  // the extension commands it registers. The ledger records each command's
+  // source path, so a package's share is the sum of the entries under its
+  // folder; packages the ledger has never seen keep the API's order.
+  const commandUsage = useCommandUsage();
+  const packageUsage = useMemo(() => {
+    const totals = new Map<string, number>();
+    if (!commandUsage) return totals;
+    for (const entry of Object.values(commandUsage.commands)) {
+      if (entry.source !== "extension" || !entry.path) continue;
+      const folder = entry.path.slice(0, Math.max(entry.path.lastIndexOf("/"), entry.path.lastIndexOf("\\")) + 1);
+      if (!folder) continue;
+      totals.set(folder, (totals.get(folder) ?? 0) + entry.count);
+    }
+    return totals;
+  }, [commandUsage]);
+  const usageOf = useCallback((paths: Array<string | undefined>): number => {
+    let total = 0;
+    for (const path of paths) {
+      if (!path) continue;
+      const folder = path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+      total += packageUsage.get(folder) ?? 0;
+    }
+    return total;
+  }, [packageUsage]);
   const selectedPackage = packages.find((pkg) => packageKey(pkg) === selected) ?? null;
   const selectedExtension = standaloneExtensions.find((extension) => extensionKey(extension) === selected) ?? null;
   const projectResourcesLoaded = data?.projectResourcesLoaded ?? true;
 
   const groupedPackages = useMemo(() => {
     return (["project", "global"] as PluginScope[])
-      .map((scope) => ({ scope, packages: packages.filter((pkg) => pkg.scope === scope) }))
+      .map((scope) => ({
+        scope,
+        packages: packages
+          .filter((pkg) => pkg.scope === scope)
+          .sort((a, b) => {
+            const usageA = usageOf([a.installedPath, a.source]);
+            const usageB = usageOf([b.installedPath, b.source]);
+            return usageB - usageA;
+          }),
+      }))
       .filter((group) => group.packages.length > 0);
-  }, [packages]);
+  }, [packages, usageOf]);
 
   const loadPlugins = useCallback(async () => {
     setLoading(true);

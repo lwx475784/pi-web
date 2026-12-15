@@ -1,6 +1,7 @@
 import type { MessageKey, Translate } from "@/lib/i18n/types";
 import type { SlashCommandInfo } from "@/hooks/useAgentSession";
 import { isBareMcpCommand, isBuiltinMcpCommand } from "@/lib/mcp-command";
+import type { CommandUsage } from "@/lib/command-usage";
 
 // The composer's slash commands: pi-web's built-ins and when they run, and the
 // palette's filtering, grouping and ordering of every command it offers.
@@ -87,6 +88,32 @@ export const SLASH_SOURCE_ORDER: Record<SlashCommandSource, number> = {
   skill: 3,
 };
 
+// The Usage Ledger (ADR 0011) keys a command by what it is: a skill as
+// `skill:<name>`, a template and an extension command by their names. Built-ins
+// are not counted, so they always read as 0.
+export function slashCommandUsageKey(command: SlashCommandPaletteItem): string {
+  return command.source === "builtin" ? "" : command.name;
+}
+
+export function slashCommandUsageCount(usage: CommandUsage | undefined, command: SlashCommandPaletteItem): number {
+  const key = slashCommandUsageKey(command);
+  return key && usage ? usage.commands[key]?.count ?? 0 : 0;
+}
+
+// Frequency first (the user's most-used commands rise), name as the tie-break;
+// a command the ledger has never seen reads as 0 and so sinks. This orders
+// within a group or a match rank — never across source groups.
+export function compareByUsageThenName(
+  a: SlashCommandPaletteItem,
+  b: SlashCommandPaletteItem,
+  usage: CommandUsage | undefined,
+): number {
+  const countA = slashCommandUsageCount(usage, a);
+  const countB = slashCommandUsageCount(usage, b);
+  if (countA !== countB) return countB - countA;
+  return TEXT_COLLATOR.compare(a.name, b.name);
+}
+
 // pi's TUI matches a skill by its bare name (pi-tui's
 // CombinedAutocompleteProvider), so `/copy` finds `skill:copy-text` by prefix;
 // the full `skill:<name>` still matches a query that spells the prefix.
@@ -112,6 +139,7 @@ export function filterSlashCommands(
   commands: SlashCommandPaletteItem[],
   query: string,
   t: Translate,
+  usage?: CommandUsage,
 ): SlashCommandPaletteItem[] {
   const ranked = commands.map((command) => ({ command, rank: slashMatchRank(command, query) }));
   const byName = ranked.filter(({ rank }) => rank < 3);
@@ -121,7 +149,7 @@ export function filterSlashCommands(
   return matches
     .sort((a, b) => a.rank - b.rank
       || SLASH_SOURCE_ORDER[a.command.source] - SLASH_SOURCE_ORDER[b.command.source]
-      || TEXT_COLLATOR.compare(a.command.name, b.command.name))
+      || compareByUsageThenName(a.command, b.command, usage))
     .map(({ command }) => command);
 }
 
@@ -136,17 +164,25 @@ export function buildSlashCommandLayout(
   commands: SlashCommandPaletteItem[],
   dormancy: Record<string, boolean>,
   query = "",
+  usage?: CommandUsage,
 ) {
   let index = 0;
   const groups = SLASH_SOURCES
     .map((source) => {
       const sourceCommands = commands.filter((command) => command.source === source);
+      // Within a group the ledger decides: most used first, never-seen last.
+      // Dormant skills keep their place at the bottom of the skill group (as
+      // before); among the used ones frequency now orders them too.
       const orderedCommands = source === "skill" && !query
         ? [
-            ...sourceCommands.filter((command) => !isDormantSkillCommand(command, dormancy)),
-            ...sourceCommands.filter((command) => isDormantSkillCommand(command, dormancy)),
+            ...sourceCommands
+              .filter((command) => !isDormantSkillCommand(command, dormancy))
+              .sort((a, b) => compareByUsageThenName(a, b, usage)),
+            ...sourceCommands
+              .filter((command) => isDormantSkillCommand(command, dormancy))
+              .sort((a, b) => compareByUsageThenName(a, b, usage)),
           ]
-        : sourceCommands;
+        : [...sourceCommands].sort((a, b) => compareByUsageThenName(a, b, usage));
       return {
         source,
         items: orderedCommands.map((command) => ({ command, index: index++ })),

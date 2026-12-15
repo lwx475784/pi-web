@@ -32,6 +32,10 @@ _Avoid_: Agent steps, Timeline level, chat detail
 A Markdown file in a pi prompt directory that becomes a reusable `/` slash command. Its name is the filename, its description and argument hint are frontmatter, and its placeholders are positional arguments (`$1`, `$ARGUMENTS`). Pi Web's Settings manages these files; it keeps no separate template store of its own.
 _Avoid_: Snippet, macro, canned reply, 模板库
 
+**使用台账（Usage Ledger）**:
+The persistent per-command count of how often slash commands — skills, prompt templates, extension commands — have been used, explicitly or implicitly, across every session. A pi plugin is its single writer; Pi Web and other hosts only read it to rank commands.
+_Avoid_: usage stats, 计数器, 命中率
+
 **Haptic Charge-and-Release**:
 The tactile pattern of a press-and-hold control: the hold ramps vibration strength toward the action's threshold (the charge), and completing or tapping the control answers with a distinct confirm pulse (the release confirm). A cancelled hold answers with nothing.
 _Avoid_: Haptic buzz, rumble feedback

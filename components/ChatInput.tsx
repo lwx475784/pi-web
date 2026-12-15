@@ -88,6 +88,7 @@ import {
   isDormantSkillCommand,
   buildSlashCommandLayout,
 } from "@/lib/composer-slash-commands";
+import type { CommandUsage } from "@/lib/command-usage";
 import {
   attachPickedFiles,
   readImageFile,
@@ -552,6 +553,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   const skillDormancy = cwd && skillDormancyState?.cwd === cwd
     ? skillDormancyState.values
     : {};
+  // The Usage Ledger (ADR 0011), loaded beside the dormancy map when the
+  // palette opens. It is global, so it needs no cwd; a failure degrades to
+  // the unranked palette like a missing ledger does.
+  const [commandUsage, setCommandUsage] = useState<CommandUsage | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const toolDropdownRef = useRef<HTMLDivElement>(null);
@@ -1217,13 +1222,13 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
       ? BUILTIN_SLASH_COMMANDS.filter((command) => command.availableWhileStreaming)
       : BUILTIN_SLASH_COMMANDS;
     const commands = [...builtinCommands, ...(slashCommands ?? [])];
-    return filterSlashCommands(commands, slashQuery, t);
+    return filterSlashCommands(commands, slashQuery, t, commandUsage ?? undefined);
   })();
 
   const {
     commands: displayedSlashCommands,
     groups: groupedSlashCommands,
-  } = buildSlashCommandLayout(filteredSlashCommands, skillDormancy, slashQuery ?? "");
+  } = buildSlashCommandLayout(filteredSlashCommands, skillDormancy, slashQuery ?? "", commandUsage ?? undefined);
   const {
     open: slashMenuOpen, index: slashActiveIndex, select: setSlashActiveIndex, close: closeSlashMenu,
   } = useTokenMenu(slashQuery, displayedSlashCommands.length);
@@ -1839,6 +1844,23 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
       });
     }
   }, [slashQuery, onLoadSlashCommands]);
+
+  // Lazy-load the Usage Ledger each time the slash palette opens, so counts
+  // made in another host (the pi CLI) show on the next open. Failures degrade
+  // silently to the unranked palette.
+  useEffect(() => {
+    if (!slashMenuOpen) return;
+    let cancelled = false;
+    fetch("/api/command-usage")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: CommandUsage | null) => {
+        if (!cancelled && data && typeof data === "object" && data.commands) setCommandUsage(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [slashMenuOpen]);
 
   // Lazy-load skill dormancy (disable-model-invocation) each time the slash
   // palette opens, so toggles made in the skills panel are reflected on the
