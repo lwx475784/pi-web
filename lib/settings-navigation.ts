@@ -4,6 +4,7 @@ export const SETTINGS_SECTION_VALUES = [
   "general",
   "models",
   "skills",
+  "prompts",
   "agents",
   "plugins",
   "mcp",

@@ -28,6 +28,10 @@ _Avoid_: Autocomplete, completion
 The per-browser reading setting that decides how much of a turn's process the transcript shows: **Simple** hides it, **Standard** folds it into Process details, **Detailed** gives every step its own row. The three levels are 简洁 / 标准 / 详细 (Simple / Standard / Detailed).
 _Avoid_: Agent steps, Timeline level, chat detail
 
+**Prompt Template**:
+A Markdown file in a pi prompt directory that becomes a reusable `/` slash command. Its name is the filename, its description and argument hint are frontmatter, and its placeholders are positional arguments (`$1`, `$ARGUMENTS`). Pi Web's Settings manages these files; it keeps no separate template store of its own.
+_Avoid_: Snippet, macro, canned reply, 模板库
+
 **Haptic Charge-and-Release**:
 The tactile pattern of a press-and-hold control: the hold ramps vibration strength toward the action's threshold (the charge), and completing or tapping the control answers with a distinct confirm pulse (the release confirm). A cancelled hold answers with nothing.
 _Avoid_: Haptic buzz, rumble feedback
