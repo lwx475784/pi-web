@@ -47,6 +47,8 @@ import { MarkdownBody } from "./MarkdownBody";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
 import { PredictionChips } from "./PredictionChips";
 import { useInputPrediction } from "@/hooks/useInputPrediction";
+import { useWorkProcessLevel } from "@/hooks/useWorkProcessLevel";
+import { getWorkProcessRendering } from "@/lib/work-process-level";
 import { getUserMessageDraftImages, getUserMessageText } from "@/lib/composer-images";
 import { DirectoryPicker } from "./DirectoryPicker";
 import { ChatMinimap, useMessageRefs } from "./ChatMinimap";
@@ -448,6 +450,10 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   // re-render StreamingReply alone.
   const isStreaming = useStreamingSelector(streamingStore, selectIsStreaming);
   const hasStreamingContent = useStreamingSelector(streamingStore, selectHasStreamingContent);
+  // The Work Process Level: how much of each turn's process the transcript
+  // shows. It decides rendering alone; the session data and events are untouched.
+  const workProcessLevel = useWorkProcessLevel();
+  const processRendering = getWorkProcessRendering(workProcessLevel);
   const getStreamingMessage = useCallback(() => streamingStore.getState().streamingMessage, [streamingStore]);
   const sessionBusy = agentRunning || bashRunning;
   // Input Prediction (ADR 0010): after a turn in this session finishes normally,
@@ -1243,7 +1249,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                 if (idx === lastUserIdx) { (lastUserMsgRef as { current: HTMLDivElement | null }).current = el; }
               };
 
-              const renderMessage = (idx: number, options: { attachRef?: boolean; keyPrefix?: string; messageOverride?: AgentMessage; showTimestamp?: boolean; writtenFiles?: WrittenFile[]; recoverTruncation?: boolean; turnDurationMs?: number; withNotices?: boolean } = {}): ReactNode => {
+              const renderMessage = (idx: number, options: { attachRef?: boolean; keyPrefix?: string; messageOverride?: AgentMessage; showTimestamp?: boolean; writtenFiles?: WrittenFile[]; recoverTruncation?: boolean; turnDurationMs?: number; withNotices?: boolean; hideThinking?: boolean } = {}): ReactNode => {
                 const msg = options.messageOverride ?? messages[idx];
                 if (msg.role === "custom" && msg.customType === SIDE_BOUNDARY_MESSAGE_TYPE) return <SideChatDivider key="side-chat-divider" />;
                 if (isHiddenCustomMessage(msg)) return null;
@@ -1296,6 +1302,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                     onCompact={options.recoverTruncation ? handleCompact : undefined}
                     isCompacting={options.recoverTruncation ? isCompacting : undefined}
                     compactError={options.recoverTruncation ? compactError : undefined}
+                    hideThinking={options.hideThinking}
+                    expandFailedToolCalls={processRendering.expandFailedToolCalls}
                   />
                 );
                 const noticeLines = notices.length > 0 ? <TranscriptNoticeLines key={`${keyPrefix}-notices-${messageKey}`} notices={notices} /> : null;
@@ -1307,6 +1315,66 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                     {noticeLines}
                   </div>
                 );
+              };
+
+              /**
+               * A turn's process rows between its anchor and its final answer, in
+               * the shape the Work Process Level renders them: folded into one
+               * Process details group (Standard, and Simple when a search hit
+               * reveals the turn), or standing as rows (Detailed). `final`
+               * overrides the last message's copy with the answer's process part
+               * and decides whether its notices still show. Thinking blocks drop
+               * out of the rows and their count together when the level hides
+               * them, so a thinking-only step counts as nothing at all.
+               */
+              const collectProcessViews = (
+                fromIdx: number,
+                toIdx: number,
+                options: { final?: { message: AssistantMessage; withNotices: boolean }; hideThinking: boolean },
+              ): { views: ReactNode[]; messageCount: number; toolCallCount: number; refIdx: number | undefined; revealProcess: boolean } => {
+                const views: ReactNode[] = [];
+                let messageCount = 0;
+                let toolCallCount = 0;
+                let refIdx: number | undefined;
+                let revealProcess = false;
+                const finalOptions = options.final;
+                for (let processIdx = fromIdx; processIdx <= toIdx; processIdx++) {
+                  const processMessage = messages[processIdx];
+                  const isFinal = finalOptions !== undefined && processIdx === toIdx;
+                  if (processMessage.role === "custom") {
+                    // Not counted either: a turn whose only extra is a hidden message has no process details.
+                    if (isHiddenCustomMessage(processMessage)) continue;
+                    revealProcess ||= Boolean(pendingSearchScroll && pendingSearchScroll.entryId === entryIds[processIdx]);
+                    messageCount += 1;
+                    views.push(renderMessage(processIdx, { attachRef: false, keyPrefix: "process" }));
+                    continue;
+                  }
+                  if (processMessage.role !== "assistant") continue;
+                  const message = isFinal && finalOptions ? finalOptions.message : processMessage;
+                  // The final message's notices go under its answer when it has one.
+                  const withNotices = isFinal && finalOptions ? finalOptions.withNotices : true;
+                  const blocks = getDisplayableAssistantBlocks(message)
+                    .filter((block) => !(options.hideThinking && block.type === "thinking"));
+                  if (blocks.length === 0) {
+                    // Only notice lines, from steps that show nothing else: no fold for them.
+                    const notices = withNotices ? getTranscriptNotices(processMessage) : [];
+                    if (notices.length > 0) views.push(<TranscriptNoticeLines key={`process-notices-${messageKeys[processIdx]}`} notices={notices} />);
+                    continue;
+                  }
+                  refIdx ??= visibleRefIndexByMessage.get(processIdx);
+                  toolCallCount += countToolCallBlocks(blocks);
+                  messageCount += 1;
+                  revealProcess ||= Boolean(pendingSearchScroll && entryIds[processIdx] === pendingSearchScroll.entryId && (!searchBlock || blocks.includes(searchBlock)));
+                  views.push(renderMessage(processIdx, {
+                    attachRef: false,
+                    keyPrefix: "process",
+                    messageOverride: message,
+                    showTimestamp: false,
+                    withNotices,
+                    hideThinking: options.hideThinking,
+                  }));
+                }
+                return { views, messageCount, toolCallCount, refIdx, revealProcess };
               };
 
               const rendered: ReactNode[] = [];
@@ -1329,8 +1397,13 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                 const finalAssistantIdx = findFinalAssistantIndex(messages, userIdx, endIdx);
 
                 if (finalAssistantIdx === -1) {
-                  for (let renderIdx = groupStartIdx; renderIdx < endIdx; renderIdx++) {
-                    rendered.push(renderMessage(renderIdx));
+                  if (!processRendering.showProcessRows) {
+                    // Simple: the anchor stands; the phase line below says the turn runs.
+                    if (hasAnchor) rendered.push(renderMessage(userIdx));
+                  } else {
+                    for (let renderIdx = groupStartIdx; renderIdx < endIdx; renderIdx++) {
+                      rendered.push(renderMessage(renderIdx));
+                    }
                   }
                   idx = endIdx;
                   continue;
@@ -1338,8 +1411,38 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
 
                 const isLiveTail = (sessionBusy || isStreaming) && endIdx === messages.length && userIdx === lastAnchorIdx;
                 if (isLiveTail) {
-                  for (let renderIdx = groupStartIdx; renderIdx < endIdx; renderIdx++) {
-                    rendered.push(renderMessage(renderIdx));
+                  if (!processRendering.showProcessRows) {
+                    // Simple: the anchor stands; the phase line below the transcript
+                    // says the turn runs until its answer lands.
+                    if (hasAnchor) rendered.push(renderMessage(userIdx));
+                  } else if (processRendering.foldProcessRows) {
+                    // Standard: the process folds into its group while the turn runs,
+                    // as it does after; opening it shows the live tool output. The
+                    // group's key matches the finished turn's, so a manual toggle
+                    // carries over; an answer landing re-keys it closed (#906's key).
+                    if (hasAnchor) rendered.push(renderMessage(userIdx));
+                    const liveFrom = hasAnchor ? userIdx + 1 : groupStartIdx;
+                    if (liveFrom < endIdx) {
+                      const live = collectProcessViews(liveFrom, endIdx - 1, { hideThinking: processRendering.hideThinking });
+                      if (live.views.length > 0) {
+                        const liveRefIdx = live.refIdx;
+                        rendered.push(
+                          <div
+                            key={`process-group-${messageKeys[groupStartIdx]}`}
+                            ref={liveRefIdx === undefined ? undefined : (el) => { messageRefs.current[liveRefIdx] = el; }}
+                          >
+                            <ProcessDetailsGroup key="unanswered" messageCount={live.messageCount} toolCallCount={live.toolCallCount} t={t}>
+                              {live.views}
+                            </ProcessDetailsGroup>
+                          </div>,
+                        );
+                      }
+                    }
+                  } else {
+                    // Detailed: every row live, as before.
+                    for (let renderIdx = groupStartIdx; renderIdx < endIdx; renderIdx++) {
+                      rendered.push(renderMessage(renderIdx));
+                    }
                   }
                   idx = endIdx;
                   continue;
@@ -1355,65 +1458,41 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                 const finalViews = getFinalAnswerViews(finalAnswerViewCache, messages[finalAssistantIdx] as AssistantMessage);
                 const finalAnswerMessage = finalViews.answer;
 
-                const processViews: ReactNode[] = [];
-                // processViews also holds the notice lines of steps that show nothing else.
-                let processMessageCount = 0;
-                let processToolCount = 0;
-                let processRefIdx: number | undefined;
-                let revealProcess = false;
+                const collected = collectProcessViews(userIdx + 1, finalAssistantIdx, {
+                  final: { message: finalViews.process, withNotices: !finalAnswerMessage },
+                  hideThinking: processRendering.hideThinking,
+                });
+                const processViews = collected.views;
 
-                for (let processIdx = userIdx + 1; processIdx <= finalAssistantIdx; processIdx++) {
-                  const processMessage = messages[processIdx];
-                  if (processMessage.role === "custom") {
-                    // Not counted either: a turn whose only extra is a hidden message has no process details.
-                    if (isHiddenCustomMessage(processMessage)) continue;
-                    revealProcess ||= Boolean(pendingSearchScroll && pendingSearchScroll.entryId === entryIds[processIdx]);
-                    processMessageCount += 1;
-                    processViews.push(renderMessage(processIdx, { attachRef: false, keyPrefix: "process" }));
-                    continue;
-                  }
-                  if (processMessage.role !== "assistant") continue;
-                  const message = processIdx === finalAssistantIdx ? finalViews.process : processMessage;
-                  // The final message's notices go under its answer when it has one.
-                  const withNotices = processIdx !== finalAssistantIdx || !finalAnswerMessage;
-                  const blocks = getDisplayableAssistantBlocks(message);
-                  if (blocks.length === 0) {
-                    const notices = withNotices ? getTranscriptNotices(processMessage) : [];
-                    if (notices.length > 0) processViews.push(<TranscriptNoticeLines key={`process-notices-${messageKeys[processIdx]}`} notices={notices} />);
-                    continue;
-                  }
-                  processRefIdx ??= visibleRefIndexByMessage.get(processIdx);
-                  processToolCount += countToolCallBlocks(blocks);
-                  processMessageCount += 1;
-                  revealProcess ||= Boolean(pendingSearchScroll && entryIds[processIdx] === pendingSearchScroll.entryId && (!searchBlock || blocks.includes(searchBlock)));
-                  processViews.push(renderMessage(processIdx, {
-                    attachRef: false,
-                    keyPrefix: "process",
-                    messageOverride: message,
-                    showTimestamp: false,
-                    withNotices,
-                  }));
-                }
-
-                // Only notice lines, from steps that show nothing else: no fold for them.
-                if (processMessageCount === 0) rendered.push(...processViews);
-                else if (processViews.length > 0) {
+                // Simple hides the whole process area; a search hit reveals its turn's.
+                let processGroupRendered = false;
+                if (workProcessLevel === "simple" && !collected.revealProcess) {
+                  // Nothing renders: the conversation and its results are all.
+                } else if (collected.messageCount === 0) {
+                  rendered.push(...processViews);
+                } else if (processViews.length > 0) {
                   const answered = collapsesProcessDetails(finalAnswerMessage);
                   // The steps inside the fold: the final message's own notices and usage go under its answer.
                   const foldedMessages = messages.slice(userIdx + 1, finalAnswerMessage ? finalAssistantIdx : finalAssistantIdx + 1);
+                  // Detailed stands the rows on their own inside the same wrapper, so
+                  // the minimap's ref and the row structure stay the group's.
+                  processGroupRendered = processRendering.foldProcessRows;
+                  const collectedRefIdx = collected.refIdx;
                   rendered.push(
                     <div
                       key={`process-group-${messageKeys[groupStartIdx]}`}
-                      ref={processRefIdx === undefined ? undefined : (el) => { messageRefs.current[processRefIdx] = el; }}
+                      ref={collectedRefIdx === undefined ? undefined : (el) => { messageRefs.current[collectedRefIdx] = el; }}
                     >
                       {/* Re-key on answer availability: useState reads defaultExpanded only
                           on mount, so a turn first rendered without an answer (expanded)
                           would otherwise stay open once its answer shows up, e.g. when
                           switching between an answered and an unanswered leaf of the same
                           turn. Manual toggles survive every other re-render. */}
-                      <ProcessDetailsGroup key={answered ? "answered" : "unanswered"} messageCount={processMessageCount} toolCallCount={processToolCount} durationMs={turnDurationMs} cost={sumCost(foldedMessages)} cacheMisses={summarizeCacheMisses(foldedMessages)} defaultExpanded={!answered} reveal={revealProcess} t={t}>
-                        {processViews}
-                      </ProcessDetailsGroup>
+                      {processRendering.foldProcessRows ? (
+                        <ProcessDetailsGroup key={answered ? "answered" : "unanswered"} messageCount={collected.messageCount} toolCallCount={collected.toolCallCount} durationMs={turnDurationMs} cost={sumCost(foldedMessages)} cacheMisses={summarizeCacheMisses(foldedMessages)} defaultExpanded={!answered} reveal={collected.revealProcess} t={t}>
+                          {processViews}
+                        </ProcessDetailsGroup>
+                      ) : processViews}
                     </div>,
                   );
                 }
@@ -1434,8 +1513,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                   rendered.push(renderMessage(finalAssistantIdx, {
                     messageOverride: finalAnswerMessage,
                     writtenFiles,
-                    // Without process details the turn's time goes under the answer.
-                    turnDurationMs: processViews.length === 0 ? turnDurationMs : undefined,
+                    // With no Process details group to carry it, the turn's time goes under the answer.
+                    turnDurationMs: processGroupRendered ? undefined : turnDurationMs,
                     recoverTruncation: endIdx === messages.length && !isStreaming && !hasAssistantAnswer(finalAnswerMessage),
                   }));
                 }

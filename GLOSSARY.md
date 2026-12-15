@@ -24,6 +24,10 @@ _Avoid_: Rewrite, polish
 A background suggestion of the user's next sentences, shown as hold-to-send chips below the last reply after a turn ends. Distinct from the composer's file and command completion, which predicts tokens, not sentences.
 _Avoid_: Autocomplete, completion
 
+**Work Process Level**:
+The per-browser reading setting that decides how much of a turn's process the transcript shows: **Simple** hides it, **Standard** folds it into Process details, **Detailed** gives every step its own row. The three levels are 简洁 / 标准 / 详细 (Simple / Standard / Detailed).
+_Avoid_: Agent steps, Timeline level, chat detail
+
 **Haptic Charge-and-Release**:
 The tactile pattern of a press-and-hold control: the hold ramps vibration strength toward the action's threshold (the charge), and completing or tapping the control answers with a distinct confirm pulse (the release confirm). A cancelled hold answers with nothing.
 _Avoid_: Haptic buzz, rumble feedback

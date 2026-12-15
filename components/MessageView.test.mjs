@@ -1393,3 +1393,37 @@ test("an apply_patch header's file list never ends in half an emoji", () => {
   assert.match(html, new RegExp(`${"a".repeat(119)}<`));
   assert.doesNotMatch(html, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
 });
+
+test("hideThinking drops a process copy's thinking rows and keeps the rest", () => {
+  const message = {
+    role: "assistant",
+    provider: "anthropic",
+    model: "claude-test",
+    content: [
+      { type: "thinking", thinking: "SECRET-THOUGHT first line" },
+      { type: "text", text: "visible answer" },
+    ],
+  };
+  const shown = textOf(renderMessage(message));
+  assert.ok(shown.includes("SECRET-THOUGHT"));
+  const hidden = textOf(renderMessage(message, { hideThinking: true }));
+  assert.ok(!hidden.includes("SECRET-THOUGHT"));
+  assert.ok(hidden.includes("visible answer"));
+});
+
+test("expandFailedToolCalls opens a failed tool card by default; a reader's choice wins", () => {
+  const block = { type: "toolCall", toolCallId: "call-fail-default", toolName: "bash", input: { command: "false" } };
+  const failed = { role: "toolResult", toolCallId: block.toolCallId, toolName: "bash", content: [{ type: "text", text: "FAILED-OUTPUT" }], isError: true };
+  const succeeded = { role: "toolResult", toolCallId: block.toolCallId, toolName: "bash", content: [{ type: "text", text: "OK-OUTPUT" }], isError: false };
+  const render = (props = {}) => textOf(renderMessage({ role: "assistant", content: [block] }, props));
+  clearExpandedToolCalls();
+  try {
+    assert.ok(!render({ toolResults: new Map([[block.toolCallId, failed]]) }).includes("FAILED-OUTPUT"), "closed without the prop");
+    assert.ok(render({ toolResults: new Map([[block.toolCallId, failed]]), expandFailedToolCalls: true }).includes("FAILED-OUTPUT"), "a failed card opens");
+    assert.ok(!render({ toolResults: new Map([[block.toolCallId, succeeded]]), expandFailedToolCalls: true }).includes("OK-OUTPUT"), "a successful card stays closed");
+    setToolCallExpanded(block.toolCallId, false);
+    assert.ok(!render({ toolResults: new Map([[block.toolCallId, failed]]), expandFailedToolCalls: true }).includes("FAILED-OUTPUT"), "the reader collapsed it");
+  } finally {
+    clearExpandedToolCalls();
+  }
+});

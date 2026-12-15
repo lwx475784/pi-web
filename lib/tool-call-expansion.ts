@@ -8,20 +8,26 @@
  * a run longer than the first page; otherwise the read keeps the card mounted. Plain
  * component state would collapse a card the user just opened. Keeping the set
  * outside React lets the remounted card start expanded without threading state
- * through every message component.
+ * through every message component. A choice is kept for both directions, so a
+ * level that opens a failed card by default (Detailed) still lets the reader
+ * collapse it: `getToolCallExpansion()` answers undefined only before a choice.
  */
-const expandedToolCalls = new Set<string>();
+const expansionChoices = new Map<string, boolean>();
+
+/** The reader's choice for a card, undefined when they have not chosen: a level's own default decides then. */
+export function getToolCallExpansion(toolCallId: string | undefined): boolean | undefined {
+  return toolCallId === undefined ? undefined : expansionChoices.get(toolCallId);
+}
 
 export function isToolCallExpanded(toolCallId: string | undefined): boolean {
-  return toolCallId !== undefined && expandedToolCalls.has(toolCallId);
+  return getToolCallExpansion(toolCallId) === true;
 }
 
 export function setToolCallExpanded(toolCallId: string | undefined, expanded: boolean): void {
   if (!toolCallId) return;
-  if (expanded) expandedToolCalls.add(toolCallId);
-  else expandedToolCalls.delete(toolCallId);
+  expansionChoices.set(toolCallId, expanded);
 }
 
 export function clearExpandedToolCalls(): void {
-  expandedToolCalls.clear();
+  expansionChoices.clear();
 }

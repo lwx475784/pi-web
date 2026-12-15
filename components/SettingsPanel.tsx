@@ -16,6 +16,7 @@ import {
   useChatAppearance,
 } from "@/hooks/useChatAppearance";
 import { useEnterSendMode, setEnterSendMode } from "@/hooks/useEnterSendMode";
+import { useWorkProcessLevel, setWorkProcessLevel } from "@/hooks/useWorkProcessLevel";
 import { useFilesPlacement, setFilesPlacement } from "@/hooks/useFilesPlacement";
 import { sendAgentCommand } from "@/lib/agent-client";
 import { clearStoredDrafts } from "@/lib/draft-store";
@@ -95,6 +96,12 @@ const QUEUE_MODES = [
   ["all", "settings.queueModeAll"],
 ] as const;
 
+const WORK_PROCESS_LEVEL_OPTIONS = [
+  ["simple", "settings.workProcessLevelSimple"],
+  ["standard", "settings.workProcessLevelStandard"],
+  ["detailed", "settings.workProcessLevelDetailed"],
+] as const;
+
 type ComposerAssistSettings = { inputPrediction: boolean; enhanceIncludeContext: boolean };
 const COMPOSER_ASSIST_SETTINGS = [
   ["inputPrediction", "settings.inputPrediction", "settings.inputPredictionDescription", "settings-input-prediction-description"],
@@ -106,6 +113,7 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
   const { preference, setThemePreference } = useTheme();
   const { width: chatContentWidth, setWidth: setChatContentWidth, fontSize, setFontSize } = useChatAppearance();
   const enterSendMode = useEnterSendMode();
+  const workProcessLevel = useWorkProcessLevel();
   const filesPlacement = useFilesPlacement();
   const [shellSettings, setShellSettings] = useState<ToolSettingsResponse | null>(null);
   const [shellSaving, setShellSaving] = useState(false);
@@ -480,6 +488,24 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
                 />
                 <span className="settings-send-mode-label">{t("settings.enterSendModeCtrlEnter")}</span>
               </label>
+            </div>
+          </div>
+          <div className="settings-chat-option settings-chat-switch-option" role="radiogroup" aria-label={t("settings.workProcessLevel")}>
+            <span>{t("settings.workProcessLevel")}</span>
+            <div className="settings-send-mode-options">
+              {WORK_PROCESS_LEVEL_OPTIONS.map(([level, label]) => (
+                <label key={level} className="settings-send-mode-option">
+                  <input
+                    type="radio"
+                    name="work-process-level"
+                    value={level}
+                    checked={workProcessLevel === level}
+                    onChange={() => setWorkProcessLevel(level)}
+                    className="sr-only"
+                  />
+                  <span className="settings-send-mode-label">{t(label)}</span>
+                </label>
+              ))}
             </div>
           </div>
           {QUEUE_MODE_SETTINGS.map(([key, heading]) => (
