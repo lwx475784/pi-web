@@ -14,6 +14,10 @@ Default five-role vocabulary; each label string equals its role name. See `docs/
 
 Single-context: `GLOSSARY.md` at the repo root, ADRs in `docs/adr/`. See `docs/agents/domain.md`.
 
+### Deploy and sync
+
+Both resident machines (mm, mba) serve production builds; publishing a change is push to the fork, then rebuild and restart the launchd service on each. See `docs/agents/deploy-sync.md`.
+
 ## Quick Start
 
 ```bash
