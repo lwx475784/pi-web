@@ -285,7 +285,7 @@ const GIT_STATUS_COLORS: Record<GitFileStatusKind, string> = {
   modified: "var(--warning)",
   added: "var(--success)",
   deleted: "var(--danger)",
-  renamed: "#60a5fa",
+  renamed: "var(--accent)",
   untracked: "var(--success)",
   conflict: "var(--danger)",
 };
@@ -616,7 +616,7 @@ export function TreeNode({
             aria-label={t("files.newlyUploaded")}
             style={{ width: 14, height: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
           >
-            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#3b82f6" }} />
+            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--accent)" }} />
           </span>
         )}
         {!node.isDir && gitStatus && (

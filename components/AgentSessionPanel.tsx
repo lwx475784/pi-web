@@ -282,8 +282,8 @@ function AgentRow({
           minHeight: 56,
           padding: "7px 12px",
           borderBottom: "1px solid var(--border)",
-          background: "rgba(239, 68, 68, 0.06)",
-          boxShadow: "inset 0 0 0 1px rgba(239, 68, 68, 0.35)",
+          background: "color-mix(in srgb, var(--danger) 6%, transparent)",
+          boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--danger) 35%, transparent)",
         }}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
@@ -411,7 +411,7 @@ function RowSideButton({ title, pressed, danger, disabled, onClick, children }: 
   const state = disabled
     ? "cursor-not-allowed text-text-dim opacity-40"
     : danger
-      ? "cursor-pointer text-text-muted hover:bg-[rgba(239,68,68,0.08)] hover:text-danger focus-visible:bg-[rgba(239,68,68,0.08)] focus-visible:text-danger"
+      ? "cursor-pointer text-text-muted hover:bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] hover:text-danger focus-visible:bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] focus-visible:text-danger"
       : pressed
         ? "cursor-pointer text-accent hover:bg-bg-hover"
         : "cursor-pointer text-text-muted hover:bg-bg-hover hover:text-text";

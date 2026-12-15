@@ -177,7 +177,7 @@
 }
 
 .session-tree-pinned-dot.is-awaiting {
-  background: #d97706;
+  background: var(--warning);
 }
 
 /* Session row: title, branch, time; actions take the time's place on
@@ -298,7 +298,7 @@ a.session-tree-main {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #d97706;
+  background: var(--warning);
 }
 
 .session-tree-awaiting::after {
@@ -805,7 +805,7 @@ a.session-tree-main {
 }
 
 .session-tree-summary-dot.is-awaiting {
-  background: #d97706;
+  background: var(--warning);
 }
 
 /* No gap: each button's hit box brings its 2px (as a session row's do). */

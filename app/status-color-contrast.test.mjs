@@ -112,17 +112,46 @@ for (const theme of [...LIGHT_THEMES, ...DARK_THEMES]) {
 // (a light green on white is 1.7:1). Backgrounds keep their own colors: white text sits on a
 // red button, and a light token there would not read. Categorical palettes (the terminal's
 // ANSI colors, the favicon badge, the reasoning-level scale) are not status.
-test("status text, strokes and borders take the tokens, not literal colors", async () => {
+//
+// An rgba() of a status color is a violation anywhere it appears, background or border:
+// the hex check's background exemption exists for opaque fills behind white text, and an
+// rgba tint is never that. Writing one as rgba(234,179,8,…) instead of #eab308 used to slip
+// past the hex check (the streaming composer's border did exactly that), so the same
+// vocabulary is checked in both notations.
+//
+// The accent's blues join the check for the same reason: a literal blue reads on the default
+// palette's accent and not on another theme's (the drop zone, the branch navigator's user rows
+// and the user-turn hairline all carried one). Categorical blues are exempt by not being in
+// the vocabulary: the terminal's palette and the reasoning-level scale name their own colors.
+test("status and accent colors take the tokens, not literal colors", async () => {
   const { readdirSync } = await import("node:fs");
+  const STATUS_RGB = [
+    [74, 222, 128], [34, 197, 94], [22, 163, 74], [16, 185, 129], [52, 211, 153],
+    [248, 113, 113], [239, 68, 68], [220, 38, 38], [185, 28, 28],
+    [245, 158, 11], [251, 191, 36], [217, 119, 6], [202, 138, 4], [214, 168, 75], [234, 179, 8],
+  ];
+  const ACCENT_RGB = [
+    [37, 99, 235], [59, 130, 246], [96, 165, 250], [147, 197, 253], [30, 64, 175],
+  ];
+  const rgbaOf = (triplets) => new RegExp(
+    `rgba\\(\\s*(?:${triplets.map(([r, g, b]) => `${r},\\s*${g},\\s*${b}`).join("|")})\\s*,`,
+    "i",
+  );
   const STATUS_HEX = /#(?:4ade80|22c55e|16a34a|10b981|34d399|f87171|ef4444|dc2626|b91c1c|f59e0b|fbbf24|d97706|ca8a04|d6a84b|eab308)\b/i;
-  const USE = /\b(?:color|stroke|borderColor|border(?:Top|Bottom|Left|Right)?)\b\s*[:=]|\b(?:hover:|focus-visible:)?(?:text|border|stroke)-\[#/;
+  const ACCENT_HEX = /#(?:2563eb|3b82f6|60a5fa|93c5fd|1e40af|1d4ed8)\b/i;
+  const STATUS_RGBA = rgbaOf(STATUS_RGB);
+  const ACCENT_RGBA = rgbaOf(ACCENT_RGB);
+  const USE = /\b(?:color|stroke|borderColor|border(?:Top|Bottom|Left|Right)?|boxShadow)\b\s*[:=]|\b(?:hover:|focus-visible:)?(?:text|border|stroke)-\[#/;
   const offenders = [];
   for (const dir of ["components", "hooks", "lib"]) {
     for (const name of readdirSync(new URL(`../${dir}/`, import.meta.url))) {
       if (!/\.(?:tsx?|css)$/.test(name) || /\.test\./.test(name)) continue;
       const lines = readFileSync(new URL(`../${dir}/${name}`, import.meta.url), "utf8").split("\n");
       lines.forEach((line, index) => {
-        if (STATUS_HEX.test(line) && USE.test(line) && !/background/.test(line)) offenders.push(`${dir}/${name}:${index + 1}`);
+        if (/^\s*(?:\/\/|\*|\/\*)/.test(line)) return; // comments describe, they do not paint
+        const where = `${dir}/${name}:${index + 1}`;
+        if (STATUS_RGBA.test(line) || ACCENT_RGBA.test(line)) { offenders.push(`${where} (rgba)`); return; }
+        if ((STATUS_HEX.test(line) || ACCENT_HEX.test(line)) && USE.test(line) && !/background/.test(line)) offenders.push(where);
       });
     }
   }

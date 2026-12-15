@@ -472,7 +472,7 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
             <img
               src={src}
               alt=""
-              style={{ maxWidth: 240, maxHeight: 240, borderRadius: 6, objectFit: "contain", display: "block", border: "1px solid rgba(59,130,246,0.15)" }}
+              style={{ maxWidth: 240, maxHeight: 240, borderRadius: 6, objectFit: "contain", display: "block", border: "1px solid color-mix(in srgb, var(--accent) 15%, transparent)" }}
             />
           </ImagePreview>
         );
@@ -494,7 +494,7 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
             flex: 1,
             minWidth: 0,
             background: isEditing ? "color-mix(in srgb, var(--accent) 14%, var(--user-bg))" : "var(--user-bg)",
-            border: isEditing ? "1px solid color-mix(in srgb, var(--accent) 62%, var(--user-bg))" : "1px solid var(--user-border, rgba(59,130,246,0.2))",
+            border: isEditing ? "1px solid color-mix(in srgb, var(--accent) 62%, var(--user-bg))" : "1px solid var(--user-border, color-mix(in srgb, var(--accent) 20%, transparent))",
             boxShadow: isEditing ? "0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent)" : undefined,
             borderRadius: 12,
             padding: "8px 12px",
@@ -853,9 +853,9 @@ function AssistantMessageView({
           style={{
             marginTop: blocks.length > 0 ? 8 : 0,
             padding: "7px 10px",
-            border: "1px solid rgba(239,68,68,0.3)",
+            border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
             borderRadius: 6,
-            background: "rgba(239,68,68,0.07)",
+            background: "color-mix(in srgb, var(--danger) 7%, transparent)",
             color: "var(--danger)",
             fontFamily: "var(--font-mono)",
             fontSize: 12,
@@ -874,9 +874,9 @@ function AssistantMessageView({
           style={{
             marginTop: blocks.length > 0 || providerError ? 8 : 0,
             padding: "7px 10px",
-            border: "1px solid rgba(234,179,8,0.3)",
+            border: "1px solid color-mix(in srgb, var(--warning) 30%, transparent)",
             borderRadius: 6,
-            background: "rgba(234,179,8,0.07)",
+            background: "color-mix(in srgb, var(--warning) 7%, transparent)",
             color: "var(--warning)",
             fontFamily: "var(--font-mono)",
             fontSize: 12,
@@ -1240,8 +1240,8 @@ function ToolCallBlock({ block, result, notRun, duration, clock, onOpenSubagent,
         borderRadius: 7,
         overflow: "hidden",
         fontSize: 12,
-        border: isError ? "1px solid rgba(248,113,113,0.45)" : "1px solid rgba(34,197,94,0.25)",
-        background: isError ? "rgba(248,113,113,0.05)" : "rgba(34,197,94,0.04)",
+        border: isError ? "1px solid color-mix(in srgb, var(--danger) 45%, transparent)" : "1px solid color-mix(in srgb, var(--success) 25%, transparent)",
+        background: isError ? "color-mix(in srgb, var(--danger) 5%, transparent)" : "color-mix(in srgb, var(--success) 4%, transparent)",
       }}
     >
       {/* ── Tool call header ── */}
@@ -1309,7 +1309,7 @@ function ToolCallBlock({ block, result, notRun, duration, clock, onOpenSubagent,
 
       {/* ── A web plugin's card: shown expanded, and always while it waits on an answer ── */}
       {showWebCard && (expanded || webCard.requestId !== null) && (
-        <div style={{ borderTop: isError ? "1px solid rgba(248,113,113,0.25)" : "1px solid rgba(34,197,94,0.2)", background: "var(--bg)" }}>
+        <div style={{ borderTop: isError ? "1px solid color-mix(in srgb, var(--danger) 25%, transparent)" : "1px solid color-mix(in srgb, var(--success) 20%, transparent)", background: "var(--bg)" }}>
           <PluginToolCard
             sessionId={webCard.sessionId}
             cwd={webCard.cwd}
@@ -1330,7 +1330,7 @@ function ToolCallBlock({ block, result, notRun, duration, clock, onOpenSubagent,
             style={{
               padding: "6px 10px 8px",
               background: "var(--bg-subtle)",
-              borderTop: isError ? "1px solid rgba(248,113,113,0.25)" : "1px solid rgba(34,197,94,0.2)",
+              borderTop: isError ? "1px solid color-mix(in srgb, var(--danger) 25%, transparent)" : "1px solid color-mix(in srgb, var(--success) 20%, transparent)",
             }}
           >
             <ToolFieldRows fields={toolFields} />
@@ -1345,7 +1345,7 @@ function ToolCallBlock({ block, result, notRun, duration, clock, onOpenSubagent,
               lineHeight: 1.5,
               overflow: "auto",
               background: "var(--bg-subtle)",
-              borderTop: isError ? "1px solid rgba(248,113,113,0.25)" : "1px solid rgba(34,197,94,0.2)",
+              borderTop: isError ? "1px solid color-mix(in srgb, var(--danger) 25%, transparent)" : "1px solid color-mix(in srgb, var(--success) 20%, transparent)",
               whiteSpace: "pre-wrap",
               wordBreak: "break-all",
             }}
@@ -1373,7 +1373,7 @@ function ToolCallBlock({ block, result, notRun, duration, clock, onOpenSubagent,
             fontSize: "calc(12px + var(--chat-font-size-offset, 0px))",
             lineHeight: 1.5,
             background: "var(--bg)",
-            borderTop: "1px solid rgba(34,197,94,0.15)",
+            borderTop: "1px solid color-mix(in srgb, var(--success) 15%, transparent)",
           }}
         >
           {t("chat.readImageUnsupported", { model: imageUnsupportedBy })}
@@ -1382,14 +1382,14 @@ function ToolCallBlock({ block, result, notRun, duration, clock, onOpenSubagent,
 
       {/* ── Expanded: a pending edit's diff, from its arguments ── */}
       {editPreview && (
-        <div style={{ borderTop: "1px solid rgba(34,197,94,0.15)", background: "var(--bg)" }}>
+        <div style={{ borderTop: "1px solid color-mix(in srgb, var(--success) 15%, transparent)", background: "var(--bg)" }}>
           <SplitFilesView files={editPreview} />
         </div>
       )}
 
       {/* ── Expanded: applied-patch split diff ── */}
       {expanded && patchFiles && (
-        <div style={{ borderTop: "1px solid rgba(34,197,94,0.15)", background: "var(--bg)" }}>
+        <div style={{ borderTop: "1px solid color-mix(in srgb, var(--success) 15%, transparent)", background: "var(--bg)" }}>
           <SplitFilesView files={patchFiles} />
         </div>
       )}
@@ -1431,7 +1431,7 @@ function PairedDiffResult({ diff }: {
   return (
     <div
       style={{
-        borderTop: "1px solid rgba(34,197,94,0.15)",
+        borderTop: "1px solid color-mix(in srgb, var(--success) 15%, transparent)",
         background: "var(--bg)",
       }}
     >
@@ -1683,7 +1683,7 @@ function PatchTextView({ text }: { text: string }) {
         const bg =
           kind === "added" ? "var(--diff-added-bg)" :
           kind === "removed" ? "var(--diff-removed-bg)" :
-          kind === "hunk" ? "rgba(96,165,250,0.12)" :
+          kind === "hunk" ? "color-mix(in srgb, var(--accent) 12%, transparent)" :
           "transparent";
         const color =
           kind === "added" ? "var(--success)" :
@@ -1801,7 +1801,7 @@ function ResultImages({ images, isError }: { images: ImageContent[]; isError: bo
         flexWrap: "wrap",
         padding: "10px",
         background: "var(--bg)",
-        borderTop: `1px solid ${isError ? "rgba(248,113,113,0.3)" : "rgba(34,197,94,0.15)"}`,
+        borderTop: `1px solid ${isError ? "color-mix(in srgb, var(--danger) 30%, transparent)" : "color-mix(in srgb, var(--success) 15%, transparent)"}`,
       }}
     >
       {images.map((image, index) => {
@@ -1843,8 +1843,8 @@ function PairedResult({ text, isEmpty, isError }: {
   return (
     <div
       style={{
-        borderTop: `1px solid ${isError ? "rgba(248,113,113,0.3)" : "rgba(34,197,94,0.15)"}`,
-        background: isError ? "rgba(248,113,113,0.04)" : "var(--bg-subtle)",
+        borderTop: `1px solid ${isError ? "color-mix(in srgb, var(--danger) 30%, transparent)" : "color-mix(in srgb, var(--success) 15%, transparent)"}`,
+        background: isError ? "color-mix(in srgb, var(--danger) 4%, transparent)" : "var(--bg-subtle)",
       }}
     >
       <pre
@@ -2385,7 +2385,7 @@ function BashExecutionView({ message, sessionId }: { message: BashExecutionMessa
         padding: "5px 10px",
         fontSize: 11,
         color: "var(--text-dim)",
-        borderTop: `1px solid ${isError ? "rgba(248,113,113,0.3)" : "rgba(34,197,94,0.15)"}`,
+        borderTop: `1px solid ${isError ? "color-mix(in srgb, var(--danger) 30%, transparent)" : "color-mix(in srgb, var(--success) 15%, transparent)"}`,
       }}
     >
       <span role="status">{truncationNote}</span>

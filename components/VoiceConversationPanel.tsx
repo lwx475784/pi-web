@@ -704,7 +704,7 @@ export function VoiceConversationPanel({ callKey, sessionId, onEnsureSession, on
       aria-hidden="true"
       style={{
         width: 8, height: 8, borderRadius: 4, flexShrink: 0,
-        background: status === "live" ? "var(--accent)" : status === "error" ? "#ef4444" : "var(--text-dim)",
+        background: status === "live" ? "var(--accent)" : status === "error" ? "var(--danger)" : "var(--text-dim)",
         animation: status === "connecting" || (status === "live" && !piBusy) ? "pulse 1.4s ease-in-out infinite" : undefined,
       }}
     />
@@ -831,7 +831,7 @@ export function VoiceConversationPanel({ callKey, sessionId, onEnsureSession, on
           onClick={onClose}
           style={{
             alignSelf: "center", padding: "8px 22px", borderRadius: 999, border: "none",
-            background: "rgba(239,68,68,0.12)", color: "#ef4444", fontSize: 13, fontWeight: 600, cursor: "pointer",
+            background: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)", fontSize: 13, fontWeight: 600, cursor: "pointer",
           }}
         >
           {t("voiceCall.hangup")}

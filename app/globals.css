@@ -49,8 +49,8 @@
   --chat-content-font-size: 14px;
 }
 
-/* Light only: the user turn is a neutral card, not a blue one. Other themes
-   keep the blue hairline (MessageView falls back to it). */
+/* Light only: the user turn is a neutral card, not an accented one. Other themes
+   keep an accent hairline (MessageView falls back to var(--accent)). */
 [data-theme="light"] {
   --user-border: var(--border);
 }

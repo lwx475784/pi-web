@@ -613,7 +613,7 @@ function AddSkillPanel({
                   disabled={isInstalled || isInstalling || installing !== null}
                   style={{
                     flexShrink: 0,
-                    background: isInstalled ? "rgba(34,197,94,0.1)" : "none",
+                    background: isInstalled ? "color-mix(in srgb, var(--success) 12%, transparent)" : "none",
                     color: isInstalled
                       ? "var(--success)"
                       : isInstalling

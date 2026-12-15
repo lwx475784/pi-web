@@ -21,7 +21,7 @@ function rule(selector) {
   return globals.slice(start, globals.indexOf("}", start));
 }
 
-test("a user bubble's border is the theme's --user-border, blue where a theme sets none", () => {
+test("a user bubble's border is the theme's --user-border, the accent's where a theme sets none", () => {
   const html = renderToStaticMarkup(
     React.createElement(
       I18nProvider,
@@ -35,7 +35,7 @@ test("a user bubble's border is the theme's --user-border, blue where a theme se
     ),
   );
 
-  assert.match(html, /border:1px solid var\(--user-border, rgba\(59,130,246,0\.2\)\)/);
+  assert.match(html, /border:1px solid var\(--user-border, color-mix\(in srgb, var\(--accent\) 20%, transparent\)\)/);
   // Only the light theme sets it: `:root` would hand it to every theme.
   assert.match(rule('[data-theme="light"]'), /--user-border: var\(--border\);/);
 });
