@@ -144,27 +144,12 @@ export function PromptsConfig({
 
   const openTemplate = useCallback((name: string) => {
     setSelectedName(name);
+    // Opening another row leaves any open form behind it.
+    setForm({ editing: null, stale: false });
     setSavedHint(null);
     setSaveError(null);
     detailNavigation.openDetail();
   }, [detailNavigation]);
-
-  const openCreate = useCallback(() => {
-    setSelectedName(null);
-    setSavedHint(null);
-    setSaveError(null);
-    detailNavigation.openDetail();
-  }, [detailNavigation]);
-
-  const startEdit = useCallback((template: PromptTemplateInfo) => {
-    const opened = formFieldsFrom(template);
-    setFields(opened);
-    setInitialFields(opened);
-    setBaseMtimeMs(template.mtimeMs);
-    setForm({ editing: template.name, stale: false });
-    setSavedHint(null);
-    setSaveError(null);
-  }, []);
 
   const startCreate = useCallback(() => {
     const opened: PromptTemplateInput = { name: "", content: "" };
@@ -172,6 +157,22 @@ export function PromptsConfig({
     setInitialFields(opened);
     setBaseMtimeMs(0);
     setForm({ editing: "create", stale: false });
+    setSavedHint(null);
+    setSaveError(null);
+  }, []);
+
+  const openCreate = useCallback(() => {
+    setSelectedName(null);
+    startCreate();
+    detailNavigation.openDetail();
+  }, [detailNavigation, startCreate]);
+
+  const startEdit = useCallback((template: PromptTemplateInfo) => {
+    const opened = formFieldsFrom(template);
+    setFields(opened);
+    setInitialFields(opened);
+    setBaseMtimeMs(template.mtimeMs);
+    setForm({ editing: template.name, stale: false });
     setSavedHint(null);
     setSaveError(null);
   }, []);
@@ -333,7 +334,7 @@ export function PromptsConfig({
               <ConfigEmptyState>
                 <p>{t("prompts.empty")}</p>
                 <p className="config-prompts-empty-hint">{t("prompts.emptyHint")}</p>
-                <ConfigButton variant="primary" size="small" onClick={startCreate}>{t("prompts.new")}</ConfigButton>
+                <ConfigButton variant="primary" size="small" onClick={openCreate}>{t("prompts.new")}</ConfigButton>
               </ConfigEmptyState>
             ) : visible.length === 0 ? (
               <div className="config-sidebar-message is-empty">
@@ -346,12 +347,13 @@ export function PromptsConfig({
               visible.map((template) => (
                 <ConfigSidebarItem
                   key={template.name}
+                  className="config-prompts-row"
                   active={template.name === selectedName}
                   onClick={() => openTemplate(template.name)}
                   title={`/${template.name}`}
                 >
                   <span className="config-prompts-row-text">
-                    <ConfigSidebarText>{template.name}</ConfigSidebarText>
+                    <ConfigSidebarText className="config-prompts-row-name">{template.name}</ConfigSidebarText>
                     <span className="config-prompts-row-summary">{templateSummary(template)}</span>
                   </span>
                   <span className="config-prompts-row-time">{formatRelativeTime(new Date(template.mtimeMs), locale)}</span>

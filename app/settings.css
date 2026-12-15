@@ -715,8 +715,8 @@
 .config-prompts-toolbar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 8px 0;
+  gap: 8px;
+  padding: 12px 10px 8px;
 }
 
 .config-prompts-toolbar .config-list-action {
@@ -726,8 +726,8 @@
 .config-prompts-search {
   flex: 1;
   min-width: 0;
-  height: 30px;
-  padding: 0 9px;
+  height: 34px;
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg);
@@ -737,24 +737,50 @@
   outline: none;
 }
 
+/* A template row carries a name over a summary, so its sidebar gets more
+   room than the shared 240px; phones keep the full width anyway. */
+@media (min-width: 641px) {
+  .config-sidebar:has(> .config-prompts-toolbar) {
+    width: 300px;
+  }
+}
+
+/* The shared sidebar row is a fixed 30px one-liner; a template row carries
+   a name over a summary, so it grows to fit its two lines. */
+.config-sidebar-item.config-prompts-row {
+  height: auto;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+}
+
 .config-prompts-row-text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
+}
+
+.config-prompts-row-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .config-prompts-row-summary {
   overflow: hidden;
   color: var(--text-muted);
   font-size: 11px;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .config-prompts-row-time {
   flex-shrink: 0;
+  margin-top: 2px;
   color: var(--text-dim);
   font-size: 10px;
   white-space: nowrap;
@@ -791,7 +817,7 @@
 
 .config-prompts-input {
   width: 100%;
-  height: 32px;
+  height: 34px;
   padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
