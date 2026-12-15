@@ -711,10 +711,10 @@
   color: var(--text-dim);
 }
 
-/* Settings › Prompt Templates. The search row follows the Models panel's
-   provider search: a strip over the list, icon plus a bare input, bordered
-   off from it. */
-.config-prompts-toolbar {
+/* The search strip over a settings list (Prompt Templates, Skills), after
+   the Models panel's provider search: icon plus a bare input, bordered off
+   from the list below it. */
+.config-sidebar-search {
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -723,12 +723,12 @@
   border-bottom: 1px solid var(--border);
 }
 
-.config-prompts-search-icon {
+.config-sidebar-search-icon {
   flex-shrink: 0;
   color: var(--text-dim);
 }
 
-.config-prompts-search {
+.config-sidebar-search-input {
   flex: 1;
   min-width: 0;
   background: none;
@@ -739,10 +739,10 @@
   font-size: 13px;
 }
 
-/* A template row carries a name over a summary, so its sidebar gets more
-   room than the shared 240px; phones keep the full width anyway. */
+/* A searchable sidebar gets more room than the shared 240px, because its
+   rows carry summaries and group switches; phones keep the full width. */
 @media (min-width: 641px) {
-  .config-sidebar:has(> .config-prompts-toolbar) {
+  .config-sidebar:has(> .config-sidebar-search) {
     width: 300px;
   }
 }
@@ -802,7 +802,7 @@
   font-size: 11px;
 }
 
-.config-prompts-clear {
+.config-sidebar-clear {
   padding: 0;
   border: none;
   background: none;

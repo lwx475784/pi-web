@@ -314,8 +314,8 @@ export function PromptsConfig({
     <ConfigPanelShell embedded={embedded} title={t("prompts.section")} closeLabel={t("i18n.close")} onClose={onClose}>
       <ConfigSplitView>
         <ConfigSidebar>
-          <div className="config-prompts-toolbar">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="config-prompts-search-icon">
+          <div className="config-sidebar-search">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="config-sidebar-search-icon">
               <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
             <input
@@ -323,7 +323,7 @@ export function PromptsConfig({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t("prompts.searchPlaceholder")}
               aria-label={t("prompts.searchPlaceholder")}
-              className="config-prompts-search"
+              className="config-sidebar-search-input"
             />
           </div>
           <ConfigSidebarList>
@@ -343,7 +343,7 @@ export function PromptsConfig({
             ) : visible.length === 0 ? (
               <div className="config-sidebar-message is-empty">
                 <span>{t("prompts.noResults")}</span>
-                <button type="button" className="config-prompts-clear" onClick={() => setQuery("")}>
+                <button type="button" className="config-sidebar-clear" onClick={() => setQuery("")}>
                   {t("prompts.clearSearch")}
                 </button>
               </div>

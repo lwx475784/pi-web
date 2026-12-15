@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import type {
   SkillContentResponse,
@@ -665,6 +665,8 @@ export function SkillsConfig({
   const [updatingSkill, setUpdatingSkill] = useState<string | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [projectResourcesLoaded, setProjectResourcesLoaded] = useState(true);
+  const [skillQuery, setSkillQuery] = useState("");
+  const [debouncedSkillQuery, setDebouncedSkillQuery] = useState("");
 
   const loadSkills = useCallback(async () => {
     setLoading(true);
@@ -878,6 +880,22 @@ export function SkillsConfig({
     }
   }, [cwd, t]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSkillQuery(skillQuery), 200);
+    return () => clearTimeout(timer);
+  }, [skillQuery]);
+
+  // The list searches name and description in the browser, as the templates
+  // panel does; groups keep their switches over whatever the query leaves.
+  const visibleSkills = useMemo(() => {
+    const needle = debouncedSkillQuery.trim().toLowerCase();
+    if (!needle) return skills;
+    return skills.filter((skill) =>
+      skill.name.toLowerCase().includes(needle)
+      || skill.description.toLowerCase().includes(needle));
+  }, [skills, debouncedSkillQuery]);
+  const searchingSkills = debouncedSkillQuery.trim().length > 0;
+
   const selectedSkill = skills.find((s) => s.filePath === selected) ?? null;
   const bulkBusy = loading || toggling.size > 0 || updatingSkill !== null;
 
@@ -890,6 +908,18 @@ export function SkillsConfig({
         <ConfigSplitView>
           {/* Left: skill list */}
           <ConfigSidebar>
+            <div className="config-sidebar-search">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="config-sidebar-search-icon">
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                value={skillQuery}
+                onChange={(event) => setSkillQuery(event.target.value)}
+                placeholder={t("skills.searchPlaceholder")}
+                aria-label={t("skills.searchPlaceholder")}
+                className="config-sidebar-search-input"
+              />
+            </div>
             <ConfigSidebarList>
               {loading ? (
                 <div className="config-sidebar-message">
@@ -898,6 +928,13 @@ export function SkillsConfig({
               ) : error ? (
                 <div className="config-sidebar-message is-error">
                   {error}
+                </div>
+              ) : searchingSkills && visibleSkills.length === 0 ? (
+                <div className="config-sidebar-message is-empty">
+                  <span>{t("skills.noResults")}</span>
+                  <button type="button" className="config-sidebar-clear" onClick={() => setSkillQuery("")}>
+                    {t("skills.clearSearch")}
+                  </button>
                 </div>
               ) : skills.length === 0 ? (
                 <div className="config-sidebar-message is-empty">
@@ -942,7 +979,7 @@ export function SkillsConfig({
                     },
                   ];
                   for (const { label, matches } of groupDefinitions) {
-                    const grpSkills = skills.filter(matches);
+                    const grpSkills = visibleSkills.filter(matches);
                     if (grpSkills.length > 0)
                       groups.push({ label, skills: grpSkills });
                   }
