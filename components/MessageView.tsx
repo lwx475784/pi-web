@@ -9,6 +9,8 @@ import { splitSessionReferences } from "@/lib/session-reference-block";
 import { ImagePreview } from "./ImagePreview";
 import { ThinkingIcon } from "./ThinkingIcon";
 import { copyText } from "@/lib/clipboard";
+import { captureElementAsPngBlob, writeClipboardImage } from "@/lib/copy-image";
+import { stripMarkdown } from "@/lib/markdown-plain-text";
 import { useI18n } from "@/hooks/useI18n";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { parseCompactionSummary } from "@/lib/compaction-summary";
@@ -330,6 +332,169 @@ function MessageCopyButton({ text, visible = true }: { text: string; visible?: b
       )}
       <span className="message-action-label">{copied ? t("i18n.copied") : t("i18n.copy")}</span>
     </button>
+  );
+}
+
+const COPY_MENU_ITEM_STYLE: React.CSSProperties = {
+  display: "block", width: "100%", textAlign: "left",
+  padding: "5px 10px",
+  background: "none", border: "none",
+  color: "var(--text)",
+  cursor: "pointer",
+  fontSize: 12,
+  whiteSpace: "nowrap",
+};
+
+/**
+ * An assistant reply's Copy action as a split button (PiDeck's CopyMenu):
+ * the icon copies the reply as plain text, and the chevron opens
+ * 「复制为 Markdown / 复制为图片」. The image captures the whole message
+ * element minus its own action row, so the copy does not appear in the PNG.
+ */
+function MessageCopyMenu({ text, targetRef, visible = true }: {
+  /** The reply's Markdown source, ANSI already stripped. */
+  text: string;
+  /** The message element 「复制为图片」 captures. */
+  targetRef: React.RefObject<HTMLDivElement | null>;
+  visible?: boolean;
+}) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState<"text" | "markdown" | "image" | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  const flash = (kind: "text" | "markdown" | "image") => {
+    setCopied(kind);
+    setFailed(false);
+    setTimeout(() => setCopied(null), 1500);
+  };
+  const flashFailed = () => {
+    setCopied(null);
+    setFailed(true);
+    setTimeout(() => setFailed(false), 1500);
+  };
+
+  // The menu closes on a press outside it or on Escape, the same contract as
+  // the selection popover (QuoteSelectionPopover).
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!wrapRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.isComposing) setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  const copyAsText = () => {
+    // A refused copy is silent, as MessageCopyButton's (lib/clipboard.ts).
+    copyText(stripMarkdown(text)).then(() => flash("text"), () => {});
+  };
+  const copyAsMarkdown = () => {
+    copyText(text).then(() => flash("markdown"), () => {});
+  };
+  const copyAsImage = () => {
+    const target = targetRef.current;
+    if (!target) return;
+    captureElementAsPngBlob(target, "[data-message-actions]")
+      .then(writeClipboardImage)
+      .then(() => flash("image"), () => flashFailed());
+  };
+
+  const icon = (paths: ReactNode) => (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {paths}
+    </svg>
+  );
+  const copyIcon = icon(<><rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>);
+  const checkIcon = icon(<polyline points="20 6 9 17 4 12" />);
+  const actionColor = failed ? "var(--danger)" : copied ? "var(--accent)" : "var(--text-dim)";
+
+  return (
+    <div ref={wrapRef} style={{ position: "relative", display: "inline-flex", opacity: visible ? 1 : 0, pointerEvents: visible ? "auto" : "none", transition: "opacity 0.12s" }}>
+      <button
+        type="button"
+        onClick={copyAsText}
+        title={t("i18n.copyAsText")}
+        aria-label={t("i18n.copyAsText")}
+        style={{
+          ...MESSAGE_ACTION_STYLE,
+          color: actionColor,
+          borderTopRightRadius: 0,
+          borderBottomRightRadius: 0,
+        }}
+        onMouseEnter={(e) => { if (!copied && !failed) e.currentTarget.style.color = "var(--accent)"; }}
+        onMouseLeave={(e) => { e.currentTarget.style.color = actionColor; }}
+      >
+        {copied === "text" ? checkIcon : copyIcon}
+        <span className="message-action-label">{copied === "text" ? t("i18n.copied") : t("i18n.copy")}</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setMenuOpen((open) => !open)}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        title={t("i18n.copyMoreOptions")}
+        aria-label={t("i18n.copyMoreOptions")}
+        style={{
+          ...MESSAGE_ACTION_STYLE,
+          color: menuOpen ? "var(--accent)" : "var(--text-dim)",
+          borderLeft: "1px solid var(--border)",
+          borderTopLeftRadius: 0,
+          borderBottomLeftRadius: 0,
+          paddingLeft: 5,
+          paddingRight: 5,
+        }}
+        onMouseEnter={(e) => { if (!menuOpen) e.currentTarget.style.color = "var(--accent)"; }}
+        onMouseLeave={(e) => { if (!menuOpen) e.currentTarget.style.color = "var(--text-dim)"; }}
+      >
+        {icon(<polyline points="6 9 12 15 18 9" />)}
+      </button>
+      {menuOpen && (
+        <div
+          role="menu"
+          style={{
+            position: "absolute", top: "100%", left: 0, marginTop: 4, zIndex: 260,
+            minWidth: 132,
+            padding: 3,
+            border: "1px solid var(--border)",
+            borderRadius: 6,
+            background: "var(--bg)",
+            boxShadow: "0 2px 10px rgba(0,0,0,0.12)",
+          }}
+        >
+          {(["text", "markdown", "image"] as const).map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                if (kind === "text") copyAsText();
+                else if (kind === "markdown") copyAsMarkdown();
+                else copyAsImage();
+              }}
+              style={{
+                ...COPY_MENU_ITEM_STYLE,
+                borderRadius: 4,
+                color: copied === kind ? "var(--accent)" : "var(--text)",
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = "color-mix(in srgb, var(--text) 8%, transparent)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "none"; }}
+            >
+              {t(kind === "text" ? "i18n.copyAsText" : kind === "markdown" ? "i18n.copyAsMarkdown" : "i18n.copyAsImage")}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -701,6 +866,7 @@ function AssistantMessageView({
   const truncated = isAssistantTruncated(message, { isStreaming });
   const unansweredTruncation = truncated && !hasAssistantAnswer(message);
   const [hovered, setHovered] = useState(false);
+  const messageRootRef = useRef<HTMLDivElement | null>(null);
   const streamStartRef = useRef<StreamRateStart | null>(null);
   const rateKey = streamRateKey(message);
   const streamRateKeyRef = useRef(rateKey);
@@ -827,6 +993,7 @@ function AssistantMessageView({
 
   return (
     <div
+      ref={messageRootRef}
       data-message-role="assistant"
       data-entry-id={entryId}
       style={{ marginBottom: 16 }}
@@ -916,9 +1083,12 @@ function AssistantMessageView({
         <TurnWrittenFiles files={writtenFiles} onOpenFile={onOpenFile} />
       )}
 
-      <div style={{
-        display: "flex", alignItems: "center", gap: 8, marginTop: 4,
-      }}>
+      <div
+        data-message-actions
+        style={{
+          display: "flex", alignItems: "center", gap: 8, marginTop: 4,
+        }}
+      >
         {stats.length > 0 && !isStreaming && (
           // One item per count: a single space at 11px ran them together. The
           // spaces stay in the text for copying; the flex gap draws the room.
@@ -929,7 +1099,7 @@ function AssistantMessageView({
           </div>
         )}
         {textContent && !isStreaming && (
-          <MessageCopyButton text={stripAnsi(textContent)} visible={hovered} />
+          <MessageCopyMenu text={stripAnsi(textContent)} targetRef={messageRootRef} visible={hovered} />
         )}
         {time && !isStreaming && (
           <span style={{ fontSize: 10, color: "var(--text-dim)", marginLeft: "auto", whiteSpace: "nowrap" }}>{time}</span>
