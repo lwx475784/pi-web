@@ -13,7 +13,7 @@ import { createJiti } from "jiti";
 const shimPath = fileURLToPath(new URL("./__fixtures__/react-hook-shim.mjs", import.meta.url));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shimPath } });
 const { renderHook } = await import(pathToFileURL(shimPath).href);
-const { useInputPrediction, INPUT_PREDICTION_DELAY_MS } = await jiti.import("./useInputPrediction.ts");
+const { useInputPrediction, resetInputPredictionCaches, INPUT_PREDICTION_DELAY_MS } = await jiti.import("./useInputPrediction.ts");
 
 const settle = async () => { for (let index = 0; index < 10; index++) await new Promise((resolve) => setImmediate(resolve)); };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -103,6 +103,7 @@ async function withLoggedSuggestions(body) {
 
 test("a finished turn after the switch turned on requests suggestions and the chips show", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
   const fetchMock = setupFetch();
   try {
     const { hook, props } = renderPrediction();
@@ -136,6 +137,7 @@ test("a finished turn after the switch turned on requests suggestions and the ch
 
 test("the snapshot waits the delay beat before the request goes out", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
   const fetchMock = setupFetch();
   try {
     const { hook, props } = renderPrediction();
@@ -155,6 +157,7 @@ test("the snapshot waits the delay beat before the request goes out", async () =
 
 test("the switch off requests nothing, and the reason is not logged every turn", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
   const fetchMock = setupFetch({ settings: { inputPrediction: false } });
   try {
     const logged = await withLoggedSuggestions(async () => {
@@ -173,6 +176,7 @@ test("the switch off requests nothing, and the reason is not logged every turn",
 
 test("without a model no prediction is requested", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
   const fetchMock = setupFetch();
   try {
     const { hook, props } = renderPrediction({ model: null });
@@ -187,6 +191,7 @@ test("without a model no prediction is requested", async () => {
 
 test("a turn that did not end with a normal assistant reply requests nothing", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
   const fetchMock = setupFetch();
   try {
     const endings = [
@@ -219,6 +224,7 @@ test("a turn that did not end with a normal assistant reply requests nothing", a
 
 test("every failure path is silent: logged, never surfaced", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
   try {
   const logged = await withLoggedSuggestions(async () => {
     // The request itself fails (network): no chips, a log line, nothing thrown.
@@ -271,6 +277,7 @@ test("every failure path is silent: logged, never surfaced", async () => {
 
 test("a running turn clears the chips and cancels the in-flight prediction", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
   const fetchMock = setupFetch();
   try {
     const { hook, props } = renderPrediction();
@@ -313,6 +320,7 @@ test("a running turn clears the chips and cancels the in-flight prediction", asy
 
 test("switching sessions clears the chips, cancels the run and drops the late result", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
   const fetchMock = setupFetch();
   try {
     // Chips from session-a.
@@ -364,6 +372,7 @@ test("switching sessions clears the chips, cancels the run and drops the late re
 
 test("sending a chip goes through the send path and consumes the chips", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
   const fetchMock = setupFetch();
   try {
     const { hook, sent, props } = renderPrediction();
@@ -397,6 +406,7 @@ test("sending a chip goes through the send path and consumes the chips", async (
 });
 test("the chips survive a session switch and switch back, and die with a new turn or a send", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
   const fetchMock = setupFetch();
   try {
     const { hook, props, sent } = renderPrediction();
@@ -444,6 +454,73 @@ test("the chips survive a session switch and switch back, and die with a new tur
     hook.rerender(props);
     hook.flush();
     assert.deepEqual(hook.result.texts, []);
+  } finally {
+    mock.timers.reset();
+    fetchMock.restore();
+  }
+});
+
+test("switching to another session requests nothing — only a finished turn predicts", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
+  const fetchMock = setupFetch();
+  try {
+    // Open session-a already idle with a normal answer on record. The opening
+    // trigger is gone, so merely looking at it spends nothing.
+    const { hook, props } = renderPrediction();
+    await settle();
+    hook.flush();
+    mock.timers.tick(INPUT_PREDICTION_DELAY_MS);
+    await settle();
+    hook.flush();
+    assert.equal(fetchMock.server.posts.length, 0, "opening a session does not predict");
+
+    // Switch to session-b (a different conversation): still no request.
+    hook.rerender({ ...props, scopeKey: "session-b" });
+    await settle();
+    hook.flush();
+    mock.timers.tick(INPUT_PREDICTION_DELAY_MS);
+    await settle();
+    hook.flush();
+    assert.equal(fetchMock.server.posts.length, 0, "switching sessions does not predict");
+    assert.equal(hook.result.visible, false);
+
+    // Only a finished turn in this session predicts.
+    await finishTurn(hook, { ...props, scopeKey: "session-b" });
+    assert.equal(fetchMock.server.posts.length, 1, "a finished turn predicts");
+  } finally {
+    mock.timers.reset();
+    fetchMock.restore();
+  }
+});
+
+test("a finished turn's prediction is cached and reused when switching back, not re-requested", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  resetInputPredictionCaches();
+  const fetchMock = setupFetch();
+  try {
+    const { hook, props } = renderPrediction();
+    // A turn finishes and the model's suggestions arrive; they are cached.
+    await finishTurn(hook, props);
+    fetchMock.server.stream.push(doneTexts("a chip", "another chip"));
+    fetchMock.server.stream.close();
+    await settle();
+    hook.flush();
+    assert.deepEqual(hook.result.texts, ["a chip", "another chip"]);
+    assert.equal(fetchMock.server.posts.length, 1);
+
+    // Switch away and back: the chips come from the cache, no new request.
+    hook.rerender({ ...props, scopeKey: "session-b" });
+    hook.flush();
+    assert.deepEqual(hook.result.texts, [], "session-b has none of its own");
+    hook.rerender(props);
+    hook.flush();
+    assert.deepEqual(hook.result.texts, ["a chip", "another chip"], "the cached chips come back");
+    assert.equal(fetchMock.server.posts.length, 1, "switching back did not re-request");
+
+    // A new finished turn re-predicts (the transcript changed): one more request.
+    await finishTurn(hook, props);
+    assert.equal(fetchMock.server.posts.length, 2, "a new turn predicts again");
   } finally {
     mock.timers.reset();
     fetchMock.restore();

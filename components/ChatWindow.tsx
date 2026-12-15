@@ -460,6 +460,9 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     scopeKey: session?.id ?? newSessionDraftKey ?? null,
     model: displayModelValue,
     turnRunning: sessionBusy,
+    // Prediction fires only on the running→idle edge (a turn finishing here);
+    // opening or switching to a session never requests one. The request body
+    // reads the live messages.
     getMessages: getAssistContext,
     onSend: (text) => { void handleSend(text); },
   });
