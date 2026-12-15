@@ -51,7 +51,7 @@ import type { Translate } from "@/lib/i18n/types";
 import { readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
 import { useCommandUsage } from "@/hooks/useCommandUsage";
-import { sortByCommandUsage } from "@/lib/command-usage";
+import { sortByCommandUsage } from "@/lib/command-usage-types";
 
 type SkillScope = "global" | "project" | "path";
 function sourceLabel(skill: Skill): SkillScope {

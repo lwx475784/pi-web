@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { CommandUsage } from "@/lib/command-usage";
+import type { CommandUsage } from "@/lib/command-usage-types";
 
 // The Usage Ledger (ADR 0011) for the settings panels: skills, prompt
 // templates and extensions each order their rows by how often the commands

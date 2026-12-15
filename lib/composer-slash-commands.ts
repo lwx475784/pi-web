@@ -1,7 +1,7 @@
 import type { MessageKey, Translate } from "@/lib/i18n/types";
 import type { SlashCommandInfo } from "@/hooks/useAgentSession";
 import { isBareMcpCommand, isBuiltinMcpCommand } from "@/lib/mcp-command";
-import type { CommandUsage } from "@/lib/command-usage";
+import type { CommandUsage } from "@/lib/command-usage-types";
 
 // The composer's slash commands: pi-web's built-ins and when they run, and the
 // palette's filtering, grouping and ordering of every command it offers.

@@ -88,7 +88,7 @@ import {
   isDormantSkillCommand,
   buildSlashCommandLayout,
 } from "@/lib/composer-slash-commands";
-import type { CommandUsage } from "@/lib/command-usage";
+import type { CommandUsage } from "@/lib/command-usage-types";
 import {
   attachPickedFiles,
   readImageFile,

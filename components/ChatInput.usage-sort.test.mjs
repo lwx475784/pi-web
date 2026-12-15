@@ -12,7 +12,7 @@ const {
   slashCommandUsageKey,
   compareByUsageThenName,
 } = await jiti.import("../lib/composer-slash-commands.ts");
-const { sortByCommandUsage } = await jiti.import("../lib/command-usage.ts");
+const { sortByCommandUsage } = await jiti.import("../lib/command-usage-types.ts");
 
 const t = (key) => key;
 const names = (commands) => commands.map((command) => command.name);

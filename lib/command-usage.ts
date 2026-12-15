@@ -1,24 +1,15 @@
 import { readFileSync, statSync } from "fs";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { join } from "path";
+import type { CommandUsage, CommandUsageEntry } from "@/lib/command-usage-types";
+
+export type { CommandUsage, CommandUsageEntry } from "@/lib/command-usage-types";
 
 // The Usage Ledger (docs/adr/0011): a pi plugin (~/.pi/agent/extensions/
 // command-usage-ledger.ts) is the single writer of command-usage.json in the
 // agent directory; Pi Web only reads it to rank slash commands. The file
 // changes at most a few times a minute, so reads are cached by mtime with a
 // TTL floor: real-time freshness is not a requirement (the user's words).
-
-export type CommandUsageEntry = {
-  count: number;
-  lastUsed?: string;
-  source?: string;
-  path?: string;
-};
-
-export type CommandUsage = {
-  /** Ledger key → entry. Keys: `skill:<name>`, a template's name, an extension command's name. */
-  commands: Record<string, CommandUsageEntry>;
-};
 
 const EMPTY: CommandUsage = { commands: {} };
 const CACHE_TTL_MS = 30_000;
@@ -66,28 +57,6 @@ export function readCommandUsage(): CommandUsage {
 /** The count for one ledger key; unknown and malformed keys read as 0. */
 export function commandUsageCount(usage: CommandUsage, key: string): number {
   return usage.commands[key]?.count ?? 0;
-}
-
-/**
- * Order a settings list by the Usage Ledger: most used first, ties broken by
- * `compareTies` (the list's existing order, so never-seen rows keep it). The
- * settings panels for skills, prompt templates and extensions all sort this
- * way (ADR 0011); the slash palette has its own copy in
- * composer-slash-commands.ts because it also ranks by match quality.
- */
-export function sortByCommandUsage<T>(
-  items: T[],
-  usage: CommandUsage | null | undefined,
-  keyOf: (item: T) => string,
-  compareTies: (a: T, b: T) => number = () => 0,
-): T[] {
-  const countOf = (item: T) => (usage ? usage.commands[keyOf(item)]?.count ?? 0 : 0);
-  return [...items].sort((a, b) => {
-    const countA = countOf(a);
-    const countB = countOf(b);
-    if (countA !== countB) return countB - countA;
-    return compareTies(a, b);
-  });
 }
 
 /** Test seam: drop the mtime cache so the next read goes to disk again. */

@@ -13,7 +13,7 @@ import {
 import { sameSettingsDraft } from "@/lib/settings-draft";
 import { formatRelativeTime } from "@/lib/i18n/format";
 import { useCommandUsage } from "@/hooks/useCommandUsage";
-import { sortByCommandUsage } from "@/lib/command-usage";
+import { sortByCommandUsage } from "@/lib/command-usage-types";
 import { MarkdownBody } from "./MarkdownBody";
 import { copyText } from "@/lib/clipboard";
 import { readJsonBody, readJsonOrThrow } from "@/lib/fetch-json";
