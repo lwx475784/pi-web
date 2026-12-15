@@ -711,23 +711,32 @@
   color: var(--text-dim);
 }
 
-/* Settings › Prompt Templates */
+/* Settings › Prompt Templates. The search row follows the Models panel's
+   provider search: a strip over the list, icon plus a bare input, bordered
+   off from it. */
 .config-prompts-toolbar {
-  padding: 10px 8px 6px;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.config-prompts-search-icon {
+  flex-shrink: 0;
+  color: var(--text-dim);
 }
 
 .config-prompts-search {
   flex: 1;
   min-width: 0;
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
+  background: none;
+  border: none;
+  outline: none;
   color: var(--text);
   font: inherit;
-  font-size: 12px;
-  outline: none;
+  font-size: 13px;
 }
 
 /* A template row carries a name over a summary, so its sidebar gets more
