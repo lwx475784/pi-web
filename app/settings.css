@@ -880,6 +880,12 @@
   overflow-wrap: anywhere;
 }
 
+/* The rendered preview keeps the source box's frame but reads as prose. */
+.config-prompts-preview {
+  font-family: inherit;
+  white-space: normal;
+}
+
 .config-detail {
   flex: 1;
   min-width: 0;

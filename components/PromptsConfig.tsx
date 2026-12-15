@@ -12,6 +12,7 @@ import {
 } from "@/lib/prompts-limits";
 import { sameSettingsDraft } from "@/lib/settings-draft";
 import { formatRelativeTime } from "@/lib/i18n/format";
+import { MarkdownBody } from "./MarkdownBody";
 import { copyText } from "@/lib/clipboard";
 import { readJsonBody, readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
@@ -94,6 +95,7 @@ export function PromptsConfig({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedHint, setSavedHint] = useState<string | null>(null);
+  const [viewSource, setViewSource] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -144,8 +146,10 @@ export function PromptsConfig({
 
   const openTemplate = useCallback((name: string) => {
     setSelectedName(name);
-    // Opening another row leaves any open form behind it.
+    // Opening another row leaves any open form behind it, and the preview
+    // starts rendered: the source is one button away.
     setForm({ editing: null, stale: false });
+    setViewSource(false);
     setSavedHint(null);
     setSaveError(null);
     detailNavigation.openDetail();
@@ -466,6 +470,9 @@ export function PromptsConfig({
                   <ConfigDetailTitle>{`/${selected.name}`}</ConfigDetailTitle>
                 </ConfigDetailHeaderInfo>
                 <ConfigDetailActions>
+                  <ConfigButton size="small" onClick={() => setViewSource((current) => !current)}>
+                    {viewSource ? t("prompts.showPreview") : t("prompts.showSource")}
+                  </ConfigButton>
                   <ConfigButton size="small" onClick={() => void copy(selected)}>
                     {copied ? t("i18n.copied") : t("i18n.copy")}
                   </ConfigButton>
@@ -484,7 +491,13 @@ export function PromptsConfig({
                   {formatRelativeTime(new Date(selected.mtimeMs), locale)}
                 </ConfigDetailGridRow>
               </ConfigDetailGrid>
-              <pre className="config-prompts-content">{selected.content}</pre>
+              {viewSource ? (
+                <pre className="config-prompts-content">{selected.content}</pre>
+              ) : (
+                <div className="config-prompts-content config-prompts-preview">
+                  <MarkdownBody keepLineBreaks>{selected.content}</MarkdownBody>
+                </div>
+              )}
               {saveError && <div role="alert" className="config-prompts-error">{saveError}</div>}
             </ConfigDetailStack>
           ) : (

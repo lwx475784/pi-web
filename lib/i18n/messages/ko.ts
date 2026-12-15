@@ -152,6 +152,8 @@ export const koLocale: LocalePlugin = {
     "prompts.reload": "새로 고침",
     "prompts.savedHint": "/{name}(으)로 저장했습니다. 열린 세션은 /reload 후 사용할 수 있습니다.",
     "prompts.copyFailed": "복사 실패",
+    "prompts.showSource": "소스",
+    "prompts.showPreview": "미리보기",
     "prompts.pageInfo": "{pages} 중 {page}쪽",
     "prompts.prevPage": "이전 쪽",
     "prompts.nextPage": "다음 쪽",

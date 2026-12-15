@@ -150,6 +150,8 @@ export const zhTWLocale: LocalePlugin = {
     "prompts.reload": "重新載入",
     "prompts.savedHint": "已儲存為 /{name}。已開啟的階段執行 /reload 後可用。",
     "prompts.copyFailed": "複製失敗",
+    "prompts.showSource": "原始碼",
+    "prompts.showPreview": "預覽",
     "prompts.pageInfo": "第 {page} / {pages} 頁",
     "prompts.prevPage": "上一頁",
     "prompts.nextPage": "下一頁",

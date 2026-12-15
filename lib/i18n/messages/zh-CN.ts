@@ -150,6 +150,8 @@ export const zhCNLocale: LocalePlugin = {
     "prompts.reload": "重新加载",
     "prompts.savedHint": "已保存为 /{name}。已打开的会话执行 /reload 后可用。",
     "prompts.copyFailed": "复制失败",
+    "prompts.showSource": "源码",
+    "prompts.showPreview": "预览",
     "prompts.pageInfo": "第 {page} / {pages} 页",
     "prompts.prevPage": "上一页",
     "prompts.nextPage": "下一页",

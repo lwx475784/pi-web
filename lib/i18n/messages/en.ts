@@ -150,6 +150,8 @@ export const enMessages = {
   "prompts.reload": "Reload",
   "prompts.savedHint": "Saved as /{name}. Open sessions pick it up after /reload.",
   "prompts.copyFailed": "Copy failed",
+  "prompts.showSource": "Source",
+  "prompts.showPreview": "Preview",
   "prompts.pageInfo": "Page {page} of {pages}",
   "prompts.prevPage": "Previous page",
   "prompts.nextPage": "Next page",

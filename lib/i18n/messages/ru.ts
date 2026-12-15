@@ -150,6 +150,8 @@ export const ruLocale: LocalePlugin = {
     "prompts.reload": "Перезагрузить",
     "prompts.savedHint": "Сохранено как /{name}. Открытые сессии увидят команду после /reload.",
     "prompts.copyFailed": "Не удалось скопировать",
+    "prompts.showSource": "Исходник",
+    "prompts.showPreview": "Предпросмотр",
     "prompts.pageInfo": "Страница {page} из {pages}",
     "prompts.prevPage": "Предыдущая страница",
     "prompts.nextPage": "Следующая страница",
