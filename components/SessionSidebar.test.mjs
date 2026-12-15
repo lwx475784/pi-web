@@ -532,7 +532,7 @@ test("every way of opening a session reveals its row through one effect keyed on
   assert.equal(source.match(/\bsetTreeReveal\(\{/g)?.length, 2);
 });
 
-test("the row menu's copy-ID entry takes the session's own id, and opens nothing", () => {
+test("the row menu's copy-ID entry takes the session's own id, and opens nothing", async () => {
   const dispatch = between("const runSessionAction = ", "\n  const openRowMenu = ");
   // Copy puts the family root's id on the clipboard alone (subagents and side
   // chats fold into that row, so the row stands for that one session), so what
