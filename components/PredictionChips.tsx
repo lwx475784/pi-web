@@ -137,7 +137,7 @@ export function PredictionChips({ texts, onSend, onFill }: Props) {
   return (
     <div
       className="prediction-chips motion-open-up"
-      style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}
+      style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10, marginBottom: 12 }}
     >
       {texts.filter((text) => text.trim().length > 0).map((text, index) => (
         <PredictionChip key={`${index}-${text}`} text={text} holdHint={holdHint} onSend={onSend} onFill={onFill} />
