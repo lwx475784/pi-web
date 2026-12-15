@@ -53,6 +53,7 @@ export const zhTWLocale: LocalePlugin = {
     "settings.themePine": "松夜",
     "settings.themeSand": "暖沙",
     "settings.themeLilac": "丁香",
+    "settings.themeIris": "鳶尾",
     "settings.themeSlate": "岩藍",
     "settings.themeDusk": "暮紫",
     "settings.themeEmber": "餘燼",

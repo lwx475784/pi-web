@@ -2856,7 +2856,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           <div
             className="text-xs px-2 py-1"
             role={voice.status === "error" ? "alert" : "status"}
-            style={{ color: voice.status === "error" ? "#ef4444" : "var(--text-muted)", marginTop: 4 }}
+            style={{ color: voice.status === "error" ? "var(--danger)" : "var(--text-muted)", marginTop: 4 }}
           >
             {voice.status === "error"
               ? t("chat.voiceError", { message: voice.error ?? "" })
@@ -2869,7 +2869,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         ) : null}
 
         {enhance.state.error && !compact ? (
-          <div className="text-xs px-2 py-1" role="alert" style={{ color: "#ef4444", marginTop: 4 }}>
+          <div className="text-xs px-2 py-1" role="alert" style={{ color: "var(--danger)", marginTop: 4 }}>
             {t(ENHANCE_ERROR_MESSAGE_KEYS[enhance.state.error])}
           </div>
         ) : null}

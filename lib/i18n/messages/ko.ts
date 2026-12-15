@@ -55,6 +55,7 @@ export const koLocale: LocalePlugin = {
     "settings.themePine": "파인",
     "settings.themeSand": "샌드",
     "settings.themeLilac": "라일락",
+    "settings.themeIris": "아이리스",
     "settings.themeSlate": "슬레이트",
     "settings.themeDusk": "더스크",
     "settings.themeEmber": "엠버",

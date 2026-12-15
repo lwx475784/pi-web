@@ -43,7 +43,7 @@ export function VoiceInputButton({ status, support, isMobile, controlSize, onSta
         width: controlSize, height: controlSize, padding: 0,
         background: "none", border: "none",
         borderRadius: 9,
-        color: active ? "var(--accent)" : failed ? "#ef4444" : "var(--text-muted)",
+        color: active ? "var(--accent)" : failed ? "var(--danger)" : "var(--text-muted)",
         cursor: "pointer",
         opacity: busy ? 0.6 : 1,
         animation: active || busy ? "pulse 1.4s ease-in-out infinite" : undefined,

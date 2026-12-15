@@ -6,6 +6,7 @@ export const THEME_OPTIONS = [
   { id: "light", label: "settings.themeLight", scheme: "light" },
   { id: "mist", label: "settings.themeMist", scheme: "light" },
   { id: "lilac", label: "settings.themeLilac", scheme: "light" },
+  { id: "iris", label: "settings.themeIris", scheme: "light" },
   { id: "sand", label: "settings.themeSand", scheme: "light" },
   { id: "rose", label: "settings.themeRose", scheme: "light" },
   { id: "dark", label: "settings.themeDark", scheme: "dark" },

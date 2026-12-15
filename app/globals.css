@@ -233,6 +233,29 @@ html[data-theme="dusk"],
   --bg-subtle: rgba(60,30,110,0.04);
 }
 
+/* Iris: the lavender dashboard reference — a grey page, white cards, violet
+   accents. The reference's #a78bfa fills carry white icons at 2.7:1, so the
+   accent token darkens to violet-600: accent text and borders keep AA while
+   selection and hover keep the reference's lavender tint. */
+[data-theme="iris"] {
+  color-scheme: light;
+  --bg: #f6f6f6;
+  --bg-panel: #ffffff;
+  --bg-hover: #edeaf4;
+  --bg-selected: #e5dff2;
+  --border: #d7d2e4;
+  --text: #1a1a1a;
+  --text-muted: #5b5770;
+  --text-dim: #625e72;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-contrast: #ffffff;
+  --user-bg: #f1ecfa;
+  --assistant-bg: #ffffff;
+  --tool-bg: #f2f0f7;
+  --bg-subtle: rgba(66, 44, 120, 0.04);
+}
+
 html[data-theme="ember"],
 [data-theme="ember"] {
   color-scheme: dark;

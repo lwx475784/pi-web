@@ -53,6 +53,7 @@ export const ruLocale: LocalePlugin = {
     "settings.themePine": "Pine",
     "settings.themeSand": "Sand",
     "settings.themeLilac": "Lilac",
+    "settings.themeIris": "Ирис",
     "settings.themeSlate": "Slate",
     "settings.themeDusk": "Dusk",
     "settings.themeEmber": "Ember",
