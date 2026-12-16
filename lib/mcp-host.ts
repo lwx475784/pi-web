@@ -68,6 +68,7 @@ export const MCP_HOST_EXTENSION_NAME = "pi-web-mcp-host";
 
 const DEFAULT_MCP_IDLE_MS = 10 * 60 * 1000;
 const PROMPT_WAIT_MS = 10_000;
+const DEFAULT_MCP_INDIRECT_WAIT_MS = 0;
 /**
  * How long an unregister waits for the extension to start a connection it can
  * close. One that starts later is refused its transport (`refuseAbandoned()`).
@@ -92,6 +93,26 @@ export function resolveMcpIdleMs(rawValue: string | undefined = process.env.PI_W
     console.warn(`[pi-web] invalid PI_WEB_MCP_IDLE_MS "${rawValue}", falling back to 10 minutes`);
   }
   return DEFAULT_MCP_IDLE_MS;
+}
+
+/**
+ * PI_WEB_MCP_INDIRECT_WAIT_MS: how long a session's first prompt waits for
+ * `codemode` / `deferred` MCP servers to settle before building the system
+ * prompt. Unset, blank, or `0` preserves the default non-blocking behavior;
+ * a positive value lets reachable servers register before Turn 1 so the
+ * `codemode` and `mcp_servers` prompt sections do not flip between Turn 1 and
+ * Turn 2 (preserving LLM prompt KV cache). Invalid values fall back to `0`
+ * with a warning.
+ */
+export function resolveMcpIndirectWaitMs(
+  rawValue: string | undefined = process.env.PI_WEB_MCP_INDIRECT_WAIT_MS,
+): number {
+  if (rawValue !== undefined && rawValue.trim() !== "") {
+    const parsed = Number(rawValue);
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 2_147_483_647) return parsed;
+    console.warn(`[pi-web] invalid PI_WEB_MCP_INDIRECT_WAIT_MS "${rawValue}", falling back to 0`);
+  }
+  return DEFAULT_MCP_INDIRECT_WAIT_MS;
 }
 
 // Hot reload re-evaluates this module; globalThis keeps one log line per error per process.
@@ -471,6 +492,13 @@ class ConnectAttempt {
    */
   readonly declaresTools: boolean;
   /**
+   * Some of the server's tools are reached through `codemode` or `tool_search`
+   * (`deferred`). When `indirectWaitMs` is positive, the first prompt waits up
+   * to that bound for these servers to settle so `codemode` and `mcp_servers`
+   * system prompt sections stay stable from Turn 1.
+   */
+  readonly hasIndirectTools: boolean;
+  /**
    * Tools the model had loaded from this server (through `tool_search`) when
    * the idle timer released its previous registration of the same config,
    * activated again once it is ready. A prompt waits for it like for
@@ -505,8 +533,12 @@ class ConnectAttempt {
   private readonly settledListeners = new Set<() => void>();
 
   constructor(readonly configKey: string, readonly scope: McpScope, readonly target: StatusTarget, config: McpServerConfig) {
-    this.declaresTools = (config.exposure ?? "codemode") === "direct"
-      || Object.values(config.toolExposure ?? {}).includes("direct");
+    const defaultExposure = config.exposure ?? "codemode";
+    const toolExposures = Object.values(config.toolExposure ?? {});
+    this.declaresTools = defaultExposure === "direct" || toolExposures.includes("direct");
+    this.hasIndirectTools = defaultExposure === "codemode"
+      || defaultExposure === "deferred"
+      || toolExposures.some((value) => value === "codemode" || value === "deferred");
   }
 
   markStarted(): void {
@@ -774,18 +806,38 @@ class HostInstance {
     const stopped = aborted(signal);
     await Promise.race([this.sync(), stopped]);
     if (signal.aborted || !wait) return;
-    const connecting = [...this.attempts.values()].filter((attempt) =>
-      (attempt.declaresTools || attempt.restoreTools !== undefined) && !attempt.settled && !attempt.waited);
-    if (connecting.length === 0) return;
-    const deadline = cancellableDelay(this.options.promptWaitMs);
+    const direct: ConnectAttempt[] = [];
+    const indirect: ConnectAttempt[] = [];
+    for (const attempt of this.attempts.values()) {
+      if (attempt.settled || attempt.waited) continue;
+      if (attempt.declaresTools || attempt.restoreTools !== undefined) {
+        direct.push(attempt);
+      } else if (this.options.indirectWaitMs > 0 && attempt.hasIndirectTools) {
+        indirect.push(attempt);
+      }
+    }
+    if (direct.length === 0 && indirect.length === 0) return;
+    await Promise.all([
+      this.waitForGroup(direct, this.options.promptWaitMs, stopped),
+      this.waitForGroup(indirect, this.options.indirectWaitMs, stopped),
+    ]);
+  }
+
+  private async waitForGroup(attempts: ConnectAttempt[], timeoutMs: number, stopped: Promise<void>): Promise<void> {
+    if (attempts.length === 0) return;
+    const deadline = cancellableDelay(timeoutMs);
     const timedOut = await Promise.race([
-      Promise.all(connecting.map((attempt) => attempt.whenSettled())).then(() => false),
+      Promise.all(attempts.map((attempt) => attempt.whenSettled())).then(() => false),
       deadline.promise.then(() => true),
       stopped.then(() => false),
     ]);
     deadline.cancel();
     // A server that outlasted one full wait is not waited for again; its tools arrive when it connects.
-    if (timedOut) for (const attempt of connecting) attempt.waited = true;
+    if (timedOut) {
+      for (const attempt of attempts) {
+        if (!attempt.settled) attempt.waited = true;
+      }
+    }
   }
 
   /**
@@ -1211,6 +1263,8 @@ export interface McpHostOptions {
   mayReadProjectConfig?: (cwd: string) => boolean;
   idleMs?: number;
   promptWaitMs?: number;
+  /** Optional wait bound for `codemode` / `deferred` servers before Turn 1 (`PI_WEB_MCP_INDIRECT_WAIT_MS`). */
+  indirectWaitMs?: number;
   /** How long an unregister waits for the extension to open the connection it will close. */
   replaceWaitMs?: number;
 }
@@ -1228,6 +1282,7 @@ export class McpHost {
     this.options = {
       idleMs: resolveMcpIdleMs(),
       promptWaitMs: PROMPT_WAIT_MS,
+      indirectWaitMs: resolveMcpIndirectWaitMs(),
       replaceWaitMs: REPLACE_WAIT_MS,
       ...options,
       mayReadProjectConfig: options.mayReadProjectConfig ?? ((cwd) => mayReadProjectConfigNow(cwd, options.agentDir)),

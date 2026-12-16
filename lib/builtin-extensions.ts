@@ -401,7 +401,7 @@ function createMcpBuiltins(
   options: {
     agentDir: string;
     codemodeAvailable: () => boolean;
-    mcpHost?: Pick<McpHostOptions, "idleMs" | "promptWaitMs">;
+    mcpHost?: Pick<McpHostOptions, "idleMs" | "promptWaitMs" | "indirectWaitMs">;
     gate?: (name: BuiltinExtensionName, factory: ExtensionFactory) => ExtensionFactory;
   },
 ): PiWebBuiltinExtensions {
@@ -478,7 +478,7 @@ export async function createSubagentMcpExtensions(options: {
   projectTrusted: () => boolean;
   codemode: boolean;
   /** Timing overrides for tests. */
-  mcpHost?: Pick<McpHostOptions, "idleMs" | "promptWaitMs">;
+  mcpHost?: Pick<McpHostOptions, "idleMs" | "promptWaitMs" | "indirectWaitMs">;
 }): Promise<PiWebBuiltinExtensions> {
   return createMcpBuiltins(await loadMcpRuntime(), {
     agentDir: options.agentDir,
@@ -498,7 +498,7 @@ export async function createSubagentMcpExtensions(options: {
 export interface PiWebBuiltinExtensionsOptions {
   agentDir: string;
   /** Timing overrides for tests. */
-  mcpHost?: Pick<McpHostOptions, "idleMs" | "promptWaitMs">;
+  mcpHost?: Pick<McpHostOptions, "idleMs" | "promptWaitMs" | "indirectWaitMs">;
 }
 
 export interface PiWebBuiltinExtensions {
