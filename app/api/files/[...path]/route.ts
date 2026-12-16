@@ -471,7 +471,7 @@ function wrapDocxPreviewHtml(bodyHtml: string, fileName: string): string {
   }
   .file-title {
     margin: 0 0 28px;
-    padding-bottom: 10px;
+    padding-bottom: 8px;
     border-bottom: 1px solid #e5e7eb;
     color: #6b7280;
     font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -480,13 +480,13 @@ function wrapDocxPreviewHtml(bodyHtml: string, fileName: string): string {
   h1, h2, h3, h4, h5, h6 { line-height: 1.3; margin: 1.1em 0 0.45em; color: #111827; }
   p { margin: 0.65em 0; line-height: 1.7; }
   table { border-collapse: collapse; max-width: 100%; margin: 1em 0; }
-  th, td { border: 1px solid #d1d5db; padding: 6px 9px; vertical-align: top; }
+  th, td { border: 1px solid #d1d5db; padding: 4px 8px; vertical-align: top; }
   img { max-width: 100%; height: auto; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   a { color: #2563eb; }
   @media (max-width: 720px) {
     body { padding: 0; background: #fff; }
-    main { min-height: 100vh; padding: 28px 22px; box-shadow: none; }
+    main { min-height: 100vh; padding: 28px 20px; box-shadow: none; }
   }
 </style>
 </head>

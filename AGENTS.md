@@ -45,6 +45,7 @@ Typecheck: `node_modules/.bin/tsc --noEmit` · Lint: `npm run lint` · Tests: `n
 - **Extension compatibility**: extensions written for the pi CLI must behave the same here. Fix display problems in the web client; never add pi-web-only options or fields to the extension API (`ctx.ui.*` options, `extension_ui_request`). The one exception is a web card's two `pi-web/v1/*` messages on pi's event bus, which the CLI ignores ([ADR 0008](docs/adr/0008-web-plugins.md)); a field the server sets on an event for its own page, which no extension sets or reads (`webCard`), is display, not extension API. pi's TUI (`node_modules/@earendil-works/pi-tui`) is the reference for what an extension asking for something means.
 - **Bug fixes**: fix a bug at its cause, reasoning from first principles and established best practice. Do not patch over the symptom.
 - **UI copy**: avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
+- **Spacing is the scale**: `padding`, `margin` and `gap` take values from the `--space-*` tokens in `app/globals.css` ([ADR 0012](docs/adr/0012-spacing-scale.md)), inside a group tighter than between groups. A raw px in a spacing declaration is a review comment unless it is one of the commented exceptions.
 
 Held by checks rather than prose: old Safari (`app/build-targets.test.mjs`, the lookbehind rule in `eslint.config.mjs`), pinned pi packages (`lib/pi-packages.test.mjs`), status colors (`app/status-color-contrast.test.mjs`), and the paths these notes name (`lib/agent-docs.test.mjs`).
 

@@ -1109,7 +1109,7 @@ test("selector rows keep the default star and the floating save button in one gu
   // Hidden until hover or focus, but kept out of the row's text by the gutter.
   assert.match(savable, /opacity:0/);
   assert.match(savable, /tabindex="-1"/);
-  assert.match(savable, /padding:7px 36px 7px 12px/);
+  assert.match(savable, /padding:var\(--space-8\) var\(--space-32\) var\(--space-8\) var\(--space-12\)/);
   assert.doesNotMatch(savable, /aria-label="Default"/);
 
   // The default row shows a static marker in the same spot and no button.
@@ -1120,9 +1120,9 @@ test("selector rows keep the default star and the floating save button in one gu
 
   const plain = row({});
   assert.doesNotMatch(plain, /Save as default|aria-label="Default"/);
-  assert.match(plain, /padding:7px 12px/);
+  assert.match(plain, /padding:var\(--space-8\) var\(--space-12\)/);
   // Rows without a star still line up with starred ones in the same menu.
-  assert.match(row({ gutter: true }), /padding:7px 36px 7px 12px/);
+  assert.match(row({ gutter: true }), /padding:var\(--space-8\) var\(--space-32\) var\(--space-8\) var\(--space-12\)/);
 
   const active = row({ active: true });
   assert.match(active, /aria-selected="true"/);

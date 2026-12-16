@@ -158,7 +158,7 @@ export function QuoteSelectionPopover({ rootRef, chatInputRef, startSideChat }: 
         zIndex: 260,
         display: "flex",
         flexWrap: "wrap",
-        gap: 3,
+        gap: "var(--space-4)",
         width: quoteInputOpen ? "min(420px, calc(100vw - 16px))" : undefined,
         maxWidth: "calc(100vw - 16px)",
         maxHeight: "calc(var(--app-viewport-height, 100dvh) - 16px)",
@@ -174,9 +174,9 @@ export function QuoteSelectionPopover({ rootRef, chatInputRef, startSideChat }: 
         <fieldset
           disabled={quoteSubmitting}
           aria-busy={quoteSubmitting}
-          style={{ width: "100%", minWidth: 0, margin: 0, padding: 0, border: "none", display: "flex", flexDirection: "column", gap: 10 }}
+          style={{ width: "100%", minWidth: 0, margin: 0, padding: 0, border: "none", display: "flex", flexDirection: "column", gap: "var(--space-12)" }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
             <span style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600 }}>{t("chat.askInSideChat")}</span>
             <button type="button" className="file-viewer-icon-button" title={t("i18n.close")} aria-label={t("i18n.close")} disabled={quoteSubmitting} onClick={closeQuotedSelection} style={{ border: "none" }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
@@ -199,7 +199,7 @@ export function QuoteSelectionPopover({ rootRef, chatInputRef, startSideChat }: 
         aria-label={t("chat.quoteSelection")}
         onPointerDown={(event) => event.preventDefault()}
         onClick={quoteSelectionHere}
-        style={{ width: "auto", height: 35, flex: "0 0 auto", gap: 5, padding: "0 10px", border: "none", fontSize: 12, fontWeight: 500 }}
+        style={{ width: "auto", height: 35, flex: "0 0 auto", gap: "var(--space-4)", padding: "0 var(--space-8)", border: "none", fontSize: 12, fontWeight: 500 }}
       >
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
@@ -215,7 +215,7 @@ export function QuoteSelectionPopover({ rootRef, chatInputRef, startSideChat }: 
           aria-label={t("chat.askInSideChat")}
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => { setQuoteInputOpen(true); window.getSelection()?.removeAllRanges(); }}
-          style={{ width: "auto", height: 35, flex: "0 0 auto", gap: 5, padding: "0 10px", border: "none", fontSize: 12, fontWeight: 500 }}
+          style={{ width: "auto", height: 35, flex: "0 0 auto", gap: "var(--space-4)", padding: "0 var(--space-8)", border: "none", fontSize: 12, fontWeight: 500 }}
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M21 12a8 8 0 0 1-8 8H5.5a2 2 0 0 1-1.4-3.4A8 8 0 1 1 21 12z" />

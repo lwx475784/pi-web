@@ -36,7 +36,7 @@ export function ExpandableBlock({ label, title, details, children }: {
           if ((event.target as Element).closest("a, button")) return;
           toggle();
         }}
-        style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, padding: "5px 9px", cursor: "pointer" }}
+        style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", minWidth: 0, padding: "var(--space-4) var(--space-8)", cursor: "pointer" }}
       >
         <button
           type="button"
@@ -46,7 +46,7 @@ export function ExpandableBlock({ label, title, details, children }: {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 5,
+            gap: "var(--space-4)",
             flexShrink: 0,
             padding: 0,
             background: "none",
@@ -81,7 +81,7 @@ export function ExpandableBlock({ label, title, details, children }: {
             borderTop: "1px solid color-mix(in srgb, var(--accent) 18%, transparent)",
             maxHeight: 320,
             overflowY: "auto",
-            padding: "7px 10px",
+            padding: "var(--space-8) var(--space-8)",
             color: "var(--text-muted)",
             fontSize: "calc(13px + var(--chat-font-size-offset, 0px))",
             lineHeight: 1.55,

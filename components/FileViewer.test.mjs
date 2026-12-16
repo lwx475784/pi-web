@@ -92,7 +92,7 @@ test("the diff view wraps when the viewer wraps, and the key reaches the diff", 
   assert.match(diffView, /flexShrink: wrapLines \? 1 : 0/);
   // Unwrapped stays exactly as before: one line per row, sideways scroll. The
   // +/- marker column never shrinks either way.
-  assert.match(diffView, /padding: "0 6px",[\s\S]{0,160}flexShrink: 0/);
+  assert.match(diffView, /padding: "0 var\(--space-4\)",[\s\S]{0,160}flexShrink: 0/);
   assert.match(source, /<MemoizedDiffView[\s\S]{0,200}patch=\{gitDiff\.patch!\}[\s\S]{0,200}wrapLines=\{wrapLines\}[\s\S]{0,200}language=\{language\}[\s\S]{0,200}prismReady=\{prismReady\}[\s\S]{0,200}isDark=\{isDark\}[\s\S]{0,200}\/>/);
 
   // The wrap control is offered for the diff, the source and the editor, never

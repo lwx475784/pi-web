@@ -193,11 +193,11 @@ export function ModelSelector({
     ? {
         display: "flex",
         alignItems: "center",
-        gap: 7,
+        gap: "var(--space-8)",
         width: "100%",
         minWidth: 0,
         height: 34,
-        padding: "0 9px",
+        padding: "0 var(--space-8)",
         overflow: "hidden",
         border: "1px solid var(--border)",
         borderRadius: 5,
@@ -211,12 +211,12 @@ export function ModelSelector({
         display: "flex",
         alignItems: "center",
         justifyContent: isMobile ? "flex-start" : undefined,
-        gap: 6,
+        gap: "var(--space-8)",
         width: isMobile ? "100%" : undefined,
         maxWidth: isMobile ? "100%" : 220,
         // As tall as ChatInput's other controls: 44px on a phone.
         height: isMobile ? 44 : 32,
-        padding: isMobile ? "8px 10px" : "8px 12px",
+        padding: isMobile ? "var(--space-8) var(--space-8)" : "var(--space-8) var(--space-12)",
         overflow: "hidden",
         border: "none",
         borderRadius: 9,
@@ -351,7 +351,7 @@ export function ModelSelector({
             }}
           >
             {onShowAll && (
-              <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "6px 8px 0", fontSize: 11 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", padding: "var(--space-4) var(--space-8) 0", fontSize: 11 }}>
                 {[false, true].map((all) => (
                   <button
                     key={String(all)}
@@ -359,7 +359,7 @@ export function ModelSelector({
                     aria-pressed={showAll === all}
                     onClick={() => { if (showAll !== all) switchScope(); }}
                     style={{
-                      padding: "2px 7px",
+                      padding: "var(--space-4) var(--space-8)",
                       border: "1px solid",
                       borderColor: showAll === all ? "var(--border)" : "transparent",
                       borderRadius: 4,
@@ -376,7 +376,7 @@ export function ModelSelector({
               </div>
             )}
             {showFilter && (
-              <div style={{ flexShrink: 0, padding: "6px 8px", borderBottom: "1px solid var(--border)" }}>
+              <div style={{ flexShrink: 0, padding: "var(--space-4) var(--space-8)", borderBottom: "1px solid var(--border)" }}>
                 <input
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
@@ -397,7 +397,7 @@ export function ModelSelector({
                     boxSizing: "border-box",
                     width: "100%",
                     minWidth: isMobile ? 0 : 220,
-                    padding: "5px 8px",
+                    padding: "var(--space-4) var(--space-8)",
                     border: "1px solid var(--border)",
                     borderRadius: 5,
                     outline: "none",
@@ -420,7 +420,7 @@ export function ModelSelector({
                 </SelectorRow>
               )}
               {modelsByProvider.length === 0 ? (
-                <div style={{ padding: "8px 12px", color: "var(--text-dim)", fontSize: 12, whiteSpace: "nowrap" }}>
+                <div style={{ padding: "var(--space-8) var(--space-12)", color: "var(--text-dim)", fontSize: 12, whiteSpace: "nowrap" }}>
                   {!listed ? t("agents.modelsLoading") : filter.trim() ? t("chat.noMatchingModels") : t("chat.noAvailableModels")}
                 </div>
               ) : modelsByProvider.map((group, index) => (
@@ -428,7 +428,7 @@ export function ModelSelector({
                   {modelsByProvider.length > 1 && (
                     <div
                       title={group.providerName === group.provider ? undefined : group.provider}
-                      style={{ padding: "6px 12px 4px", borderTop: index > 0 || onClear ? "1px solid var(--border)" : "none", color: "var(--text-dim)", fontSize: 10, fontWeight: 600, letterSpacing: 0, textTransform: group.providerName === group.provider ? "uppercase" : "none" }}
+                      style={{ padding: "var(--space-4) var(--space-12) var(--space-4)", borderTop: index > 0 || onClear ? "1px solid var(--border)" : "none", color: "var(--text-dim)", fontSize: 10, fontWeight: 600, letterSpacing: 0, textTransform: group.providerName === group.provider ? "uppercase" : "none" }}
                     >
                       {group.providerName}
                     </div>

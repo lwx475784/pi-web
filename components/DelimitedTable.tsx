@@ -23,7 +23,7 @@ const GUTTER: CSSProperties = {
   boxSizing: "border-box",
   width: GUTTER_WIDTH,
   flexShrink: 0,
-  padding: "0 10px",
+  padding: "0 var(--space-8)",
   display: "flex",
   alignItems: "center",
   justifyContent: "flex-end",
@@ -38,7 +38,7 @@ const GUTTER: CSSProperties = {
 const CELL: CSSProperties = {
   boxSizing: "border-box",
   flexShrink: 0,
-  padding: "0 10px",
+  padding: "0 var(--space-8)",
   lineHeight: `${ROW_HEIGHT - 1}px`,
   whiteSpace: "nowrap",
   overflow: "hidden",

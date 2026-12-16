@@ -88,8 +88,8 @@ function ProviderUsageContent({ providerId, enabled }: { providerId: string; ena
 
   const report = snapshot?.status === "ready" ? snapshot.report : undefined;
   return (
-    <section style={{ paddingTop: 10, display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+    <section style={{ paddingTop: "var(--space-8)", display: "flex", flexDirection: "column", gap: "var(--space-12)" }}>
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--space-8)" }}>
         <span style={{ fontSize: 13, color: "var(--text)", fontWeight: 600, lineHeight: 1.35 }}>{t("providerUsage.usage")}</span>
         <button
           type="button"
@@ -120,7 +120,7 @@ function ProviderUsageContent({ providerId, enabled }: { providerId: string; ena
       {!report && !error && <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{t("providerUsage.notQueried")}</span>}
       {error && <span style={{ fontSize: 12, color: "var(--danger)" }}>{error}</span>}
       {report && (
-        <div style={{ display: "grid", gridTemplateColumns: "180px minmax(0, 1fr)", columnGap: 14, rowGap: 8, alignItems: "baseline", minWidth: 0, width: "min(100%, 420px)", maxWidth: "100%", fontSize: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "180px minmax(0, 1fr)", columnGap: "var(--space-16)", rowGap: "var(--space-8)", alignItems: "baseline", minWidth: 0, width: "min(100%, 420px)", maxWidth: "100%", fontSize: 12 }}>
           {report.buckets.map((bucket) => (
             <div key={bucket.id} style={{ display: "contents" }}>
               <span style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{bucket.groupLabel ? `${bucket.groupLabel} / ${bucket.label}` : bucket.label}</span>

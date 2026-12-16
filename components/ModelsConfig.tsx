@@ -237,7 +237,7 @@ const PROVIDER_ENTRY_MESSAGES: Record<ProviderEntryProblem, MessageKey> = {
 // ── Form field helpers ────────────────────────────────────────────────────────
 
 const inputStyle = {
-  padding: "6px 9px",
+  padding: "var(--space-4) var(--space-8)",
   background: "var(--bg-panel)",
   border: "1px solid var(--border)",
   borderRadius: 5,
@@ -289,7 +289,7 @@ function SecretTextInput({
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
-        style={{ ...inputStyle, paddingRight: 34, fontFamily: mono ? "var(--font-mono)" : "inherit" }}
+        style={{ ...inputStyle, paddingRight: "var(--space-32)", fontFamily: mono ? "var(--font-mono)" : "inherit" }}
         autoComplete={autoComplete}
         spellCheck={spellCheck}
         enterKeyHint={enterKeyHint}
@@ -340,7 +340,7 @@ function Select({ value, onChange, options, required }: { value: string; onChang
 
 function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 12, color: "var(--text-muted)" }}>
+    <label style={{ display: "flex", alignItems: "center", gap: "var(--space-8)", cursor: "pointer", fontSize: 12, color: "var(--text-muted)" }}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)}
         style={{ width: 13, height: 13, accentColor: "var(--accent)", cursor: "pointer" }} />
       {label}
@@ -443,7 +443,7 @@ function ProviderDetail({ name, editingName, fallbackLabel, provider, onChange, 
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>
       <div className="config-detail-heading">
         <ConfigDetailHeader>
           <ConfigDetailHeaderInfo>
@@ -461,7 +461,7 @@ function ProviderDetail({ name, editingName, fallbackLabel, provider, onChange, 
         <TextInput value={editingName} onChange={onEditingNameChange} placeholder="provider-id" mono />
         {editingName !== name && editingName.trim() && (
           <button onClick={() => onRename(editingName.trim())}
-            style={{ marginTop: 4, padding: "3px 10px", background: "var(--accent)", border: "none", borderRadius: 4, color: "var(--accent-contrast)", cursor: "pointer", fontSize: 11, alignSelf: "flex-start" }}>
+            style={{ marginTop: "var(--space-4)", padding: "var(--space-4) var(--space-8)", background: "var(--accent)", border: "none", borderRadius: 4, color: "var(--accent-contrast)", cursor: "pointer", fontSize: 11, alignSelf: "flex-start" }}>
              {t("i18n.rename")}
           </button>
         )}
@@ -494,13 +494,13 @@ function ProviderDetail({ name, editingName, fallbackLabel, provider, onChange, 
         />
       </ConfigField>
 
-      <div style={{ borderTop: "1px solid var(--border)", paddingTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ borderTop: "1px solid var(--border)", paddingTop: "var(--space-12)", display: "flex", flexDirection: "column", gap: "var(--space-12)" }}>
         {discoveryState.phase !== "success" && (
           <button
             onClick={handleDiscoverModels}
             disabled={discoveryState.phase === "loading"}
             style={{
-              alignSelf: "flex-start", height: 30, padding: "0 12px", border: "1px solid var(--border)", borderRadius: 5,
+              alignSelf: "flex-start", height: 30, padding: "0 var(--space-12)", border: "1px solid var(--border)", borderRadius: 5,
               background: "var(--bg-panel)", color: discoveryState.phase === "loading" ? "var(--text-dim)" : "var(--text-muted)",
               cursor: discoveryState.phase === "loading" ? "not-allowed" : "pointer", fontSize: 11,
             }}
@@ -510,7 +510,7 @@ function ProviderDetail({ name, editingName, fallbackLabel, provider, onChange, 
         )}
 
         {discoveryState.phase === "error" && (
-          <div style={{ padding: "7px 9px", border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)", borderRadius: 5, color: "var(--danger)", fontSize: 11, lineHeight: 1.4 }}>
+          <div style={{ padding: "var(--space-8) var(--space-8)", border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)", borderRadius: 5, color: "var(--danger)", fontSize: 11, lineHeight: 1.4 }}>
             {discoveryState.message}
           </div>
         )}
@@ -528,7 +528,7 @@ function ProviderDetail({ name, editingName, fallbackLabel, provider, onChange, 
             <div style={{ maxHeight: 220, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, background: "var(--bg-panel)" }}>
               <label
                 style={{
-                  minHeight: 32, padding: "5px 9px", display: "flex", alignItems: "center", gap: 8,
+                  minHeight: 32, padding: "var(--space-4) var(--space-8)", display: "flex", alignItems: "center", gap: "var(--space-8)",
                   position: "sticky", top: 0, zIndex: 1, borderBottom: "1px solid var(--border)",
                   background: "var(--bg)", cursor: selectableShownIds.length ? "pointer" : "default",
                   color: "var(--text-muted)", fontSize: 10, fontWeight: 600,
@@ -545,7 +545,7 @@ function ProviderDetail({ name, editingName, fallbackLabel, provider, onChange, 
                 {t("models.discoverySelectShown")}
               </label>
               {shownDiscoveredModels.length === 0 ? (
-                <div style={{ padding: 12, color: "var(--text-dim)", fontSize: 11 }}>{t("models.discoveryNoMatches")}</div>
+                <div style={{ padding: "var(--space-12)", color: "var(--text-dim)", fontSize: 11 }}>{t("models.discoveryNoMatches")}</div>
               ) : shownDiscoveredModels.map((model, index) => {
                 const alreadyAdded = existingModelIds.has(model.id);
                 const checked = selectedModelIds.includes(model.id);
@@ -553,7 +553,7 @@ function ProviderDetail({ name, editingName, fallbackLabel, provider, onChange, 
                   <label
                     key={model.id}
                     style={{
-                      minHeight: 36, padding: "6px 9px", display: "flex", alignItems: "center", gap: 8,
+                      minHeight: 36, padding: "var(--space-4) var(--space-8)", display: "flex", alignItems: "center", gap: "var(--space-8)",
                       borderTop: index === 0 ? "none" : "1px solid var(--border)", cursor: alreadyAdded ? "default" : "pointer",
                       opacity: alreadyAdded ? 0.65 : 1,
                     }}
@@ -575,7 +575,7 @@ function ProviderDetail({ name, editingName, fallbackLabel, provider, onChange, 
               })}
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-12)" }}>
               <span title={discoveryState.endpoint} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--text-dim)", fontSize: 10 }}>
                 {filteredDiscoveredModels.length > shownDiscoveredModels.length
                   ? t("models.discoveryShowing", { shown: shownDiscoveredModels.length, total: filteredDiscoveredModels.length })
@@ -584,7 +584,7 @@ function ProviderDetail({ name, editingName, fallbackLabel, provider, onChange, 
               <button
                 onClick={addSelectedModels}
                 disabled={selectedCount === 0}
-                style={{ height: 28, padding: "0 11px", border: "none", borderRadius: 5, background: selectedCount ? "var(--accent)" : "var(--bg-panel)", color: selectedCount ? "var(--accent-contrast)" : "var(--text-dim)", cursor: selectedCount ? "pointer" : "not-allowed", fontSize: 11, fontWeight: 600, whiteSpace: "nowrap" }}
+                style={{ height: 28, padding: "0 var(--space-12)", border: "none", borderRadius: 5, background: selectedCount ? "var(--accent)" : "var(--bg-panel)", color: selectedCount ? "var(--accent-contrast)" : "var(--text-dim)", cursor: selectedCount ? "pointer" : "not-allowed", fontSize: 11, fontWeight: 600, whiteSpace: "nowrap" }}
               >
                 {selectedCount
                   ? t("models.discoveryAddSelectedCount", { count: selectedCount })
@@ -635,7 +635,7 @@ function ThinkingLevelMapEditor({
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
       {THINKING_LEVELS.map((level) => {
         const raw = map[level];
         const state: "omit" | "null" | "string" =
@@ -644,7 +644,7 @@ function ThinkingLevelMapEditor({
         const color = LEVEL_COLORS[level];
 
         const btnBase: React.CSSProperties = {
-          padding: "4px 10px",
+          padding: "var(--space-4) var(--space-8)",
           fontSize: 10,
           border: "none",
           cursor: "pointer",
@@ -671,14 +671,14 @@ function ThinkingLevelMapEditor({
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 8,
-              padding: "5px 4px",
+              gap: "var(--space-8)",
+              padding: "var(--space-4) var(--space-4)",
               borderRadius: 6,
               background: "transparent",
               border: "1px solid transparent",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 5, width: 68, flexShrink: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", width: 68, flexShrink: 0 }}>
               <span style={{ width: 6, height: 6, borderRadius: "50%", background: color, flexShrink: 0, opacity: state === "null" ? 0.3 : 1 }} />
               <span style={{
                 fontSize: 11,
@@ -726,7 +726,7 @@ function ThinkingLevelMapEditor({
                   color: state === "string" ? "var(--text)" : "var(--text-dim)",
                   fontFamily: "var(--font-mono)",
                   fontSize: 11,
-                  padding: "4px 7px",
+                  padding: "var(--space-4) var(--space-8)",
                   transition: "background 0.1s, color 0.1s",
                 }}
               />
@@ -762,13 +762,13 @@ function SamplingParamsEditor({ field, label, placeholder, value, onChange }: {
 
   return (
     <div className="config-field">
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-12)" }}>
         <label htmlFor={id} className="config-field-label">{label}</label>
         {value !== undefined && (
           <button
             type="button"
             onClick={() => onChange(undefined)}
-            style={{ fontSize: 10, padding: "2px 5px", background: "none", border: "none", color: "var(--text-dim)", cursor: "pointer" }}
+            style={{ fontSize: 10, padding: "var(--space-4) var(--space-4)", background: "none", border: "none", color: "var(--text-dim)", cursor: "pointer" }}
           >
             {t("models.clearAll")}
           </button>
@@ -851,7 +851,7 @@ function HeaderListEditor({ headers, onChange }: {
     applyRows(rows.filter((row) => row.id !== id));
   };
   const rowBtnStyle = {
-    padding: "6px 9px",
+    padding: "var(--space-4) var(--space-8)",
     background: "none",
     border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
     borderRadius: 4,
@@ -861,9 +861,9 @@ function HeaderListEditor({ headers, onChange }: {
     lineHeight: 1,
   } satisfies React.CSSProperties;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
       {rows.map((row) => (
-        <div key={row.id} style={{ display: "flex", gap: 6 }}>
+        <div key={row.id} style={{ display: "flex", gap: "var(--space-8)" }}>
           <input value={row.name} onChange={(e) => setEntry(row.id, { name: e.target.value })}
             aria-label={t("models.headerName")} placeholder="Header-Name" style={{ ...inputStyle, fontFamily: "var(--font-mono)", flex: 1 }} />
           <input value={row.value} onChange={(e) => setEntry(row.id, { value: e.target.value })}
@@ -875,7 +875,7 @@ function HeaderListEditor({ headers, onChange }: {
         ...current,
         { id: nextRowIdRef.current++, name: "", value: "" },
       ])}
-        style={{ padding: "5px 9px", background: "none", border: "1px solid var(--border)", borderRadius: 4, color: "var(--text-muted)", cursor: "pointer", fontSize: 11, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, alignSelf: "flex-start" }}>
+        style={{ padding: "var(--space-4) var(--space-8)", background: "none", border: "1px solid var(--border)", borderRadius: 4, color: "var(--text-muted)", cursor: "pointer", fontSize: 11, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "var(--space-4)", alignSelf: "flex-start" }}>
         + {t("models.addHeader")}
       </button>
     </div>
@@ -1169,7 +1169,7 @@ function ModelDetail({
     : t("models.providerDefaults");
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>
       <ConfigDetailHeader>
         <ConfigDetailHeaderInfo>
           <SectionTitle>{t("i18n.model")}</SectionTitle>
@@ -1181,7 +1181,7 @@ function ModelDetail({
               style={{
                 maxWidth: 260,
                 height: 28,
-                padding: "0 8px",
+                padding: "0 var(--space-8)",
                 border: `1px solid ${testState.phase === "error" ? "color-mix(in srgb, var(--danger) 30%, transparent)" : testState.phase === "success" ? "color-mix(in srgb, var(--success) 30%, transparent)" : "var(--border)"}`,
                 borderRadius: 4,
                 background: testState.phase === "error" ? "color-mix(in srgb, var(--danger) 10%, var(--bg))" : testState.phase === "success" ? "color-mix(in srgb, var(--success) 10%, var(--bg))" : "var(--bg-hover)",
@@ -1217,18 +1217,18 @@ function ModelDetail({
         </ConfigDetailActions>
       </ConfigDetailHeader>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-12)" }}>
         <ConfigField label="ID *"><TextInput value={model.id} onChange={(v) => set("id", v)} placeholder="model-id" mono /></ConfigField>
         <ConfigField label="Name"><TextInput value={model.name ?? ""} onChange={(v) => set("name", v || undefined)} placeholder={t("models.displayNamePlaceholder")} /></ConfigField>
       </div>
 
-      <div style={{ padding: "2px 0" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <div style={{ padding: "var(--space-4) 0" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-8)", flexWrap: "wrap" }}>
           <button
             onClick={() => void handleCatalogFill()}
             disabled={!model.id.trim() || catalogState.phase === "loading"}
             style={{
-              height: 28, padding: "0 10px", border: "1px solid var(--border)", borderRadius: 5,
+              height: 28, padding: "0 var(--space-8)", border: "1px solid var(--border)", borderRadius: 5,
               background: "var(--bg-panel)",
               color: !model.id.trim() || catalogState.phase === "loading" ? "var(--text-dim)" : "var(--text-muted)",
               cursor: !model.id.trim() || catalogState.phase === "loading" ? "not-allowed" : "pointer",
@@ -1251,8 +1251,8 @@ function ModelDetail({
           <div
             aria-live="polite"
             style={{
-              marginTop: 8, display: "flex", alignItems: "center",
-              justifyContent: "space-between", gap: 8, color: catalogStatusColor, fontSize: 10,
+              marginTop: "var(--space-8)", display: "flex", alignItems: "center",
+              justifyContent: "space-between", gap: "var(--space-8)", color: catalogStatusColor, fontSize: 10,
             }}
           >
             <span
@@ -1264,7 +1264,7 @@ function ModelDetail({
             {catalogUndoRef.current && (
               <button
                 onClick={undoCatalogFill}
-                style={{ flexShrink: 0, padding: "0 2px", border: "none", background: "none", color: "var(--accent)", cursor: "pointer", fontSize: 10 }}
+                style={{ flexShrink: 0, padding: "0 var(--space-4)", border: "none", background: "none", color: "var(--accent)", cursor: "pointer", fontSize: 10 }}
               >
                 {t("models.catalogUndo")}
               </button>
@@ -1275,7 +1275,7 @@ function ModelDetail({
 
       <div>
         <SectionTitle>{t("models.capabilities")}</SectionTitle>
-        <div style={{ display: "flex", gap: 20, flexWrap: "wrap", marginTop: 8 }}>
+        <div style={{ display: "flex", gap: "var(--space-20)", flexWrap: "wrap", marginTop: "var(--space-8)" }}>
           <Check label={t("models.reasoning")} checked={model.reasoning ?? false} onChange={(v) => set("reasoning", v || undefined)} />
           <Check label={t("models.imageInput")} checked={model.input?.includes("image") ?? false}
             onChange={(v) => set("input", v ? ["text", "image"] : undefined)} />
@@ -1283,19 +1283,19 @@ function ModelDetail({
       </div>
 
       <section>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-12)" }}>
           <SectionTitle>{t("models.modelSpecs")}</SectionTitle>
           <button
             type="button"
             onClick={toggleCostEditing}
             aria-expanded={costEditing}
-            style={{ padding: "2px 4px", border: "none", background: "transparent", color: "var(--accent)", cursor: "pointer", fontSize: 10 }}
+            style={{ padding: "var(--space-4) var(--space-4)", border: "none", background: "transparent", color: "var(--accent)", cursor: "pointer", fontSize: 10 }}
           >
             {costEditing ? t("models.finishEditingCosts") : t("models.editCosts")}
           </button>
         </div>
 
-        <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+        <div style={{ marginTop: "var(--space-12)", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "var(--space-12)" }}>
           <ConfigField label={t("models.contextWindow")}>
             <NumInput value={model.contextWindow !== undefined ? String(model.contextWindow) : ""}
               onChange={(v) => set("contextWindow", v ? parseInt(v) : undefined)} placeholder="128000" />
@@ -1306,12 +1306,12 @@ function ModelDetail({
           </ConfigField>
         </div>
 
-        <div style={{ marginTop: 16 }}>
+        <div style={{ marginTop: "var(--space-16)" }}>
           <div style={{ fontSize: 10, color: "var(--text-dim)", fontWeight: 600, textTransform: "uppercase" }}>
             {t("models.costPerMillion")}
           </div>
           {costEditing ? (
-            <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 8 }}>
+            <div style={{ marginTop: "var(--space-8)", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: "var(--space-8)" }}>
               {costFields.map(({ key, label }) => (
                 <ConfigField key={key} label={label}>
                   <NumInput value={costDraft[key]} onChange={(v) => setCost(key, v)} placeholder="0" />
@@ -1324,13 +1324,13 @@ function ModelDetail({
               )}
             </div>
           ) : (
-            <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))", gap: "8px 16px" }}>
+            <div style={{ marginTop: "var(--space-8)", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))", gap: "var(--space-8) var(--space-16)" }}>
               {costFields.map(({ key, label }) => {
                 const missing = model.cost?.[key] === undefined;
                 return (
                   <div key={key} style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 10, color: "var(--text-dim)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
-                    <div style={{ marginTop: 3, color: missing ? "var(--text-dim)" : "var(--text)", fontSize: 12, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
+                    <div style={{ marginTop: "var(--space-4)", color: missing ? "var(--text-dim)" : "var(--text)", fontSize: 12, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
                       {formatCost(key)}
                     </div>
                   </div>
@@ -1341,21 +1341,21 @@ function ModelDetail({
         </div>
       </section>
 
-      <section style={{ borderTop: "1px solid var(--border)", paddingTop: 4 }}>
+      <section style={{ borderTop: "1px solid var(--border)", paddingTop: "var(--space-4)" }}>
         <button
           type="button"
           onClick={() => setAdvancedOpen((open) => !open)}
           aria-expanded={advancedOpen}
           aria-controls="model-advanced-settings"
           style={{
-            width: "100%", minHeight: 48, padding: "8px 0", border: "none", background: "transparent",
-            display: "grid", gridTemplateColumns: "minmax(0, 1fr) 18px", alignItems: "center", gap: 10,
+            width: "100%", minHeight: 48, padding: "var(--space-8) 0", border: "none", background: "transparent",
+            display: "grid", gridTemplateColumns: "minmax(0, 1fr) 18px", alignItems: "center", gap: "var(--space-12)",
             color: "var(--text)", cursor: "pointer", textAlign: "left",
           }}
         >
           <span style={{ minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 11, fontWeight: 600 }}>{t("models.advancedSettings")}</span>
-            <span style={{ display: "block", marginTop: 3, color: "var(--text-dim)", fontSize: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span style={{ display: "block", marginTop: "var(--space-4)", color: "var(--text-dim)", fontSize: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {advancedSummary}
             </span>
           </span>
@@ -1376,7 +1376,7 @@ function ModelDetail({
         </button>
 
         {advancedOpen && (
-          <div id="model-advanced-settings" style={{ display: "flex", flexDirection: "column", gap: 14, padding: "4px 0 16px" }}>
+          <div id="model-advanced-settings" style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)", padding: "var(--space-4) 0 var(--space-16)" }}>
             <ConfigField label={t("models.baseUrlOverride")}>
               <TextInput value={model.baseUrl ?? ""} onChange={(v) => set("baseUrl", v.trim() || undefined)}
                 placeholder={provider.baseUrl ?? t("models.providerDefaults")} inputMode="url" mono />
@@ -1391,7 +1391,7 @@ function ModelDetail({
                 headers={model.headers}
                 onChange={(headers) => set("headers", headers)}
               />
-              <span style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 2 }}>
+              <span style={{ fontSize: 10, color: "var(--text-dim)", marginTop: "var(--space-4)" }}>
                 {t("models.headersHelp")}
               </span>
             </ConfigField>
@@ -1404,7 +1404,7 @@ function ModelDetail({
                   placeholder={String(DEFAULT_IMAGE_MAX_BYTES)}
                   invalid={parsedImageLimit === undefined && imageLimit !== undefined}
                 />
-                <span style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 2 }}>
+                <span style={{ fontSize: 10, color: "var(--text-dim)", marginTop: "var(--space-4)" }}>
                   {parsedImageLimit !== undefined && `${formatImageBytes(parsedImageLimit)} · `}
                   {t("models.imageMaxBytesHelp", { size: formatImageBytes(DEFAULT_IMAGE_MAX_BYTES) })}
                 </span>
@@ -1415,7 +1415,7 @@ function ModelDetail({
             )}
 
             {model.reasoning && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-12)" }}>
                 <SectionTitle>{t("models.compatibility")}</SectionTitle>
                 <Check
                   label={t("models.deepSeekThinkingCompat")}
@@ -1428,25 +1428,25 @@ function ModelDetail({
                   onChange={(v) => onChange(setCompatBool(model, "supportsDeveloperRole", v))}
                 />
                 {(model.api ?? provider.api) === "anthropic-messages" && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
                     <Check
                       label={t("models.adaptiveThinking")}
                       checked={effectiveCompat(provider, model)["forceAdaptiveThinking"] === true}
                       onChange={(v) => onChange(setCompatFlag(model, "forceAdaptiveThinking", v, provider.compat?.["forceAdaptiveThinking"] === true))}
                     />
-                    <code style={{ fontSize: 10, color: "var(--text-dim)", fontFamily: "var(--font-mono)", paddingLeft: 19 }}>
+                    <code style={{ fontSize: 10, color: "var(--text-dim)", fontFamily: "var(--font-mono)", paddingLeft: "var(--space-20)" }}>
                       compat.forceAdaptiveThinking
                     </code>
                   </div>
                 )}
-                <div style={{ marginTop: 4 }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 8 }}>
+                <div style={{ marginTop: "var(--space-4)" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-12)", marginBottom: "var(--space-8)" }}>
                     <SectionTitle>{t("models.thinkingLevelMap")}</SectionTitle>
                     {model.thinkingLevelMap && (
                       <button
                         type="button"
                         onClick={() => set("thinkingLevelMap", undefined)}
-                        style={{ fontSize: 10, padding: "2px 5px", background: "none", border: "none", color: "var(--text-dim)", cursor: "pointer" }}
+                        style={{ fontSize: 10, padding: "var(--space-4) var(--space-4)", background: "none", border: "none", color: "var(--text-dim)", cursor: "pointer" }}
                       >
                         {t("models.clearAll")}
                       </button>
@@ -1649,7 +1649,7 @@ function OAuthDetail({ provider, onRefresh, enabledModels, contextSettings }: {
           <SectionTitle>{t("i18n.subscription")}</SectionTitle>
         </ConfigDetailHeaderInfo>
         <ConfigDetailActions>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: provider.loggedIn ? "var(--success)" : "var(--border)", display: "inline-block" }} />
             <span style={{ fontSize: 11, color: provider.loggedIn ? "var(--success)" : "var(--text-dim)" }}>
                {provider.loggedIn ? t("i18n.connected") : t("i18n.notConnected")}
@@ -1698,16 +1698,16 @@ function OAuthDetail({ provider, onRefresh, enabledModels, contextSettings }: {
             <p style={{ margin: 0, fontSize: 12, color: "var(--text-muted)" }}>{t("i18n.openingBrowser")}</p>
         )}
         {loginState.phase === "select" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-12)" }}>
             <p style={{ margin: 0, fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
               {piText(loginState.message)}
             </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
               {loginState.options.map((option) => (
                 <button
                   key={option.id}
                   onClick={() => submitSelection(loginState.token, option.id)}
-                  style={{ padding: "6px 9px", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 5, color: "var(--text)", cursor: "pointer", fontSize: 12, textAlign: "left" }}
+                  style={{ padding: "var(--space-4) var(--space-8)", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 5, color: "var(--text)", cursor: "pointer", fontSize: 12, textAlign: "left" }}
                 >
                   {piText(option.label)}
                 </button>
@@ -1716,7 +1716,7 @@ function OAuthDetail({ provider, onRefresh, enabledModels, contextSettings }: {
           </div>
         )}
         {loginNotes.length > 0 && loginState.phase !== "idle" && loginState.phase !== "success" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)", marginBottom: "var(--space-12)" }}>
             {loginNotes.map((note, index) => (
               <p key={index} style={{ margin: 0, fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
                 {piText(note.message)}
@@ -1755,11 +1755,11 @@ function OAuthDetail({ provider, onRefresh, enabledModels, contextSettings }: {
           />
         )}
         {loginState.phase === "device_code" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-12)" }}>
             <p style={{ margin: 0, fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
               {t("models.oauthDeviceCode")}
             </p>
-            <div style={{ padding: "8px 10px", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 5, color: "var(--text)", fontSize: 16, fontWeight: 700, fontFamily: "var(--font-mono)", letterSpacing: 0 }}>
+            <div style={{ padding: "var(--space-8) var(--space-8)", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 5, color: "var(--text)", fontSize: 16, fontWeight: 700, fontFamily: "var(--font-mono)", letterSpacing: 0 }}>
               {loginState.userCode}
             </div>
             <p style={{ margin: 0, fontSize: 11, color: "var(--text-dim)", lineHeight: 1.5 }}>
@@ -1852,13 +1852,13 @@ function ApiKeyDetail({ provider, onRefresh, enabledModels, contextSettings }: {
   }, [provider.id, onRefresh]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>
       <ConfigDetailHeader>
         <ConfigDetailHeaderInfo>
           <SectionTitle>{llama ? provider.displayName : "API Key"}</SectionTitle>
         </ConfigDetailHeaderInfo>
         <ConfigDetailActions>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: statusColor ?? "var(--border)", display: "inline-block" }} />
             <span style={{ fontSize: 11, color: statusColor ?? "var(--text-dim)" }}>
                {provider.configured ? t("i18n.configured") : provider.unresolved ? t("models.storedKeyUnresolved") : t("i18n.notConfigured")}
@@ -1878,7 +1878,7 @@ function ApiKeyDetail({ provider, onRefresh, enabledModels, contextSettings }: {
       </ConfigDetailHeader>
 
       {llama && (
-        <label style={{ display: "grid", gap: 6 }}>
+        <label style={{ display: "grid", gap: "var(--space-8)" }}>
           {t("models.llamaRouterUrl")}
           <input type="url" style={inputStyle} value={serverUrl} placeholder={DEFAULT_LLAMA_ROUTER_URL}
             onChange={(event) => setServerUrl(event.target.value)} spellCheck={false} />
@@ -1892,7 +1892,7 @@ function ApiKeyDetail({ provider, onRefresh, enabledModels, contextSettings }: {
         </p>
       )}
 
-      <div style={{ display: "flex", gap: 6 }}>
+      <div style={{ display: "flex", gap: "var(--space-8)" }}>
         <SecretTextInput
           value={apiKey}
           onChange={setApiKey}
@@ -1911,13 +1911,13 @@ function ApiKeyDetail({ provider, onRefresh, enabledModels, contextSettings }: {
           onClick={handleSave}
           disabled={saving || !canSave || savedOk}
           style={{
-            padding: "6px 12px",
+            padding: "var(--space-4) var(--space-12)",
             background: savedOk ? "#16a34a" : canSave ? "var(--accent)" : "var(--bg-panel)",
             border: "none", borderRadius: 5,
             color: savedOk ? "#fff" : canSave ? "var(--accent-contrast)" : "var(--text-dim)",
             cursor: (saving || !canSave || savedOk) ? "not-allowed" : "pointer",
             fontSize: 12, fontWeight: 600, flexShrink: 0,
-            display: "flex", alignItems: "center", gap: 5,
+            display: "flex", alignItems: "center", gap: "var(--space-4)",
           }}
         >
           {savedOk && (
@@ -1975,8 +1975,8 @@ function AddProviderPicker({
   const totalCount = availableOAuth.length + availableApiKey.length + (showCustom ? 1 : 0);
 
   const cardStyle: React.CSSProperties = {
-    display: "flex", flexDirection: "row", alignItems: "center", gap: 8,
-    padding: "10px 12px",
+    display: "flex", flexDirection: "row", alignItems: "center", gap: "var(--space-8)",
+    padding: "var(--space-8) var(--space-12)",
     background: "var(--bg-panel)",
     border: "1px solid var(--border)",
     borderRadius: 7,
@@ -2003,7 +2003,7 @@ function AddProviderPicker({
     >
       <div className="motion-open-dialog" style={{ width: 820, maxWidth: "calc(100vw - 32px)", maxHeight: "min(72vh, calc(100vh - 32px))", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, display: "flex", flexDirection: "column", boxShadow: "0 8px 32px rgba(0,0,0,0.22)", overflow: "hidden" }}>
         {/* Search */}
-        <div style={{ padding: "10px 14px", borderBottom: "1px solid var(--border)", flexShrink: 0, display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ padding: "var(--space-8) var(--space-12)", borderBottom: "1px solid var(--border)", flexShrink: 0, display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--text-dim)", flexShrink: 0 }}>
             <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
@@ -2017,11 +2017,11 @@ function AddProviderPicker({
         </div>
 
         {/* Card grid */}
-        <div style={{ flex: 1, overflowY: "auto", padding: 14 }}>
+        <div style={{ flex: 1, overflowY: "auto", padding: "var(--space-12)" }}>
           {totalCount === 0 ? (
-            <div style={{ padding: "20px 0", fontSize: 12, color: "var(--text-dim)", textAlign: "center" }}>{t("i18n.noProviders")}</div>
+            <div style={{ padding: "var(--space-20) 0", fontSize: 12, color: "var(--text-dim)", textAlign: "center" }}>{t("i18n.noProviders")}</div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: "var(--space-8)" }}>
               {showCustom && (
                  <div style={{ gridColumn: "1 / -1", fontSize: 10, fontWeight: 600, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: "0.07em" }}>{t("i18n.custom")}</div>
               )}
@@ -2034,7 +2034,7 @@ function AddProviderPicker({
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)", lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>OpenAI / Anthropic compatible</div>
-                     <div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 2 }}>{t("i18n.customEndpoint")}</div>
+                     <div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: "var(--space-4)" }}>{t("i18n.customEndpoint")}</div>
                   </div>
                   <span style={{ width: 26, height: 26, borderRadius: 5, background: "var(--bg-hover)", border: "1px dashed var(--border)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--text-dim)" }}>
@@ -2045,7 +2045,7 @@ function AddProviderPicker({
               )}
 
               {availableOAuth.length > 0 && (
-                 <div style={{ gridColumn: "1 / -1", paddingTop: showCustom ? 6 : 0, fontSize: 10, fontWeight: 600, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: "0.07em" }}>{t("i18n.subscriptions")}</div>
+                 <div style={{ gridColumn: "1 / -1", paddingTop: showCustom ? "var(--space-8)" : 0, fontSize: 10, fontWeight: 600, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: "0.07em" }}>{t("i18n.subscriptions")}</div>
               )}
               {availableOAuth.map((p) => (
                 <button key={p.id} onClick={() => { onSelectOAuth(p.id); onClose(); }}
@@ -2055,7 +2055,7 @@ function AddProviderPicker({
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)", lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
-                    <div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 2 }}>OAuth</div>
+                    <div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: "var(--space-4)" }}>OAuth</div>
                   </div>
                   <ProviderIcon id={p.id} size={28} />
                 </button>
@@ -2072,7 +2072,7 @@ function AddProviderPicker({
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)", lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.displayName}</div>
-                    <div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 2 }}>
+                    <div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: "var(--space-4)" }}>
                       {p.id === LLAMA_CPP_PROVIDER_ID
                         ? t("models.optionalApiKey")
                         : t(p.modelCount === 1 ? "models.modelCountOne" : "models.modelCount", { count: p.modelCount })}
@@ -2675,19 +2675,19 @@ export function ModelsConfig({ onClose, embedded = false, cwd = null, onDirtyCha
 
               {/* Divider before custom providers, only when there are active managed providers */}
               {(activeOAuth.length > 0 || activeApiKey.length > 0) && providers.length > 0 && (
-                <div style={{ margin: "4px 8px", borderTop: "1px solid var(--border)" }} />
+                <div style={{ margin: "var(--space-4) var(--space-8)", borderTop: "1px solid var(--border)" }} />
               )}
 
               {/* Custom providers */}
               {loading ? (
-                 <div style={{ padding: "10px 8px", fontSize: 12, color: "var(--text-muted)" }}>{t("i18n.loading")}</div>
+                 <div style={{ padding: "var(--space-8) var(--space-8)", fontSize: 12, color: "var(--text-muted)" }}>{t("i18n.loading")}</div>
               ) : providers.map(([pName, pData]) => {
                 const isProviderSelected = selection?.type === "provider" && selection.name === pName;
                 const models = pData.models ?? [];
                 const selecting = modelSelection?.providerName === pName;
                 const selectedCount = selecting ? modelSelection.indices.size : 0;
                 return (
-                  <div key={pName} style={{ marginBottom: 2 }}>
+                  <div key={pName} style={{ marginBottom: "var(--space-4)" }}>
                     {/* Provider row */}
                     <ConfigSidebarItem
                       onClick={() => setSelection({ type: "provider", name: pName })}
@@ -2760,7 +2760,7 @@ export function ModelsConfig({ onClose, embedded = false, cwd = null, onDirtyCha
                             </svg>
                           )}
                           {m.reasoning && (
-                            <span style={{ fontSize: 9, padding: "1px 4px", background: "color-mix(in srgb, var(--accent) 14%, transparent)", color: "var(--accent)", borderRadius: 3, flexShrink: 0 }}>T</span>
+                            <span style={{ fontSize: 9, padding: "1px var(--space-4)", background: "color-mix(in srgb, var(--accent) 14%, transparent)", color: "var(--accent)", borderRadius: 3, flexShrink: 0 }}>T</span>
                           )}
                         </ConfigSidebarItem>
                       );

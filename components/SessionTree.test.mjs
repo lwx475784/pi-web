@@ -612,10 +612,10 @@ test("two row sizes, each a row height and its button, the same numbers in CSS a
 });
 
 test("headers lead with their chevron, and every row's text starts in one column", () => {
-  // The left inset is 6px in every browser, the grid the brand, the files'
+  // The left inset is 8px in every browser, the grid the brand, the files'
   // header, the picker and the file tree keep; a classic scrollbar takes its
   // room from the right only.
-  assert.match(cssRule(".session-tree-scroll"), /--session-tree-inset-left: 6px;\s*--session-tree-inset-right: max\(0px, calc\(6px - var\(--session-tree-scrollbar, 0px\)\)\);/);
+  assert.match(cssRule(".session-tree-scroll"), /--session-tree-inset-left: var\(--space-8\);\s*--session-tree-inset-right: max\(0px, calc\(var\(--space-8\) - var\(--session-tree-scrollbar, 0px\)\)\);/);
 
   // The text column: the toggle's left padding, the 12px chevron and the
   // gap. Session titles, "show more", the empty group's note, the archive's
@@ -624,20 +624,22 @@ test("headers lead with their chevron, and every row's text starts in one column
   // shorthand is its left side.
   const lastPx = (rule, property) => {
     const value = cssRule(rule).match(new RegExp(`(?:^|\\n)\\s*${property}: ([^;]+);`))[1];
-    return Number(value.trim().split(/\s+/).at(-1).replace(/px\)?$/, ""));
+    const last = value.trim().split(/\s+/).at(-1);
+    const token = last.match(/var\(--space-(\d+)\)/);
+    return token ? Number(token[1]) : Number(last.replace(/px\)?$/, ""));
   };
   const textStart = lastPx(".session-tree-group-toggle", "padding") + 12 + lastPx(".session-tree-group-toggle", "gap");
   assert.equal(textStart, 20);
   assert.equal(lastPx(".session-tree-session", "padding"), textStart);
   // A group header's toggle starts at the row's own left edge.
-  assert.match(cssRule(".session-tree-group"), /padding: 0 4px 0 0;/);
+  assert.match(cssRule(".session-tree-group"), /padding: 0 var\(--space-4\) 0 0;/);
   assert.equal(lastPx(".session-tree-footer-button", "padding") + 12 + lastPx(".session-tree-footer-button", "gap"), textStart);
   assert.deepEqual([...source.matchAll(/<(?:FolderPlus|Archive)Icon size=\{(\d+)\} \/>\s*<span className="session-tree-footer-label">/g)].map((match) => Number(match[1])), [12, 12]);
   // These rows span the whole width, so their padding adds the rows' inset.
-  assert.match(css, /\.session-tree-group-empty,\s*\.session-tree-more \{\s*padding-left: calc\(var\(--session-tree-inset-left\) \+ 20px\);/);
+  assert.match(css, /\.session-tree-group-empty,\s*\.session-tree-more \{\s*padding-left: calc\(var\(--session-tree-inset-left\) \+ var\(--space-20\)\);/);
   // The pinned section's chevron in the same column (its row spans the
   // whole width, a group's sits at the inset).
-  assert.match(cssRule(".session-tree-pinned-toggle"), /padding: 0 8px 0 calc\(var\(--session-tree-inset-left\) \+ 5px\);/);
+  assert.match(cssRule(".session-tree-pinned-toggle"), /padding: 0 var\(--space-8\) 0 calc\(var\(--session-tree-inset-left\) \+ var\(--space-4\)\);/);
 
   // No layout overrides these paddings, so phones line up the same way.
   assert.doesNotMatch(css, /\.is-mobile \.session-tree-(?:session|group-toggle|group-empty|more|pinned-toggle|archive-group|footer-button) \{[^}]*padding/);

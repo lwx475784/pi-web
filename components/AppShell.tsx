@@ -1807,7 +1807,7 @@ export function AppShell() {
         onRunningSessionIdsChange={handleRunningSessionIdsChange}
         onSessionsChange={handleSessionsChange}
       />
-      <div style={{ padding: "8px", flexShrink: 0, display: "flex", justifyContent: "space-between", gap: 4 }}>
+      <div style={{ padding: "var(--space-8)", flexShrink: 0, display: "flex", justifyContent: "space-between", gap: "var(--space-4)" }}>
         {([
           ["models", translate("common.models")],
           ["skills", translate("common.skills")],
@@ -1822,7 +1822,7 @@ export function AppShell() {
               title={disabled ? translate("settings.projectRequired") : label}
               aria-label={label}
               style={{
-                flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-8)",
                 height: 32, padding: 0, background: "none", border: "none",
                 borderRadius: 9, color: "var(--text-muted)", cursor: disabled ? "default" : "pointer",
                 fontSize: 12, opacity: disabled ? 0.35 : 1,
@@ -1844,7 +1844,7 @@ export function AppShell() {
           title={translate("common.settings")}
           aria-label={translate("common.settings")}
           style={{
-            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-8)",
             height: 32, padding: 0, background: "none", border: "none",
             borderRadius: 9, color: "var(--text-muted)", cursor: "pointer",
             fontSize: 12,
@@ -1871,7 +1871,7 @@ export function AppShell() {
           display: "flex",
           alignItems: "center",
           justifyContent: mobileBanner ? "flex-start" : "center",
-          gap: 6,
+          gap: "var(--space-8)",
           width: mobileBanner ? "100%" : undefined,
           minHeight: mobileBanner ? 32 : undefined,
           height: mobileBanner ? undefined : "100%",
@@ -1916,13 +1916,13 @@ export function AppShell() {
       aria-hidden="true"
       style={{
         position: "relative",
-        minWidth: 15, height: 15, padding: "0 4px", display: "grid", placeItems: "center",
+        minWidth: 15, height: 15, padding: "0 var(--space-4)", display: "grid", placeItems: "center",
         borderRadius: 7,
         background: badge.running ? "color-mix(in srgb, var(--accent) 22%, var(--bg-panel))" : "var(--bg-selected)",
         color: "var(--accent)",
         fontSize: 10, lineHeight: 1, fontVariantNumeric: "tabular-nums",
         fontWeight: badge.running ? 600 : undefined,
-        ...(mobile ? { position: "absolute", top: 3, right: 3, minWidth: 13, height: 13, padding: "0 3px", fontSize: 9 } : {}),
+        ...(mobile ? { position: "absolute", top: 3, right: 3, minWidth: 13, height: 13, padding: "0 var(--space-4)", fontSize: 9 } : {}),
       }}
     >
       {badge.running && (
@@ -1953,9 +1953,9 @@ export function AppShell() {
       aria-pressed={activeTopPanel === "agents"}
       style={{
         position: "relative",
-        display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+        display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-8)",
         width: mobile ? TOP_BAR_ICON_BUTTON_SIZE : undefined,
-        height: "100%", padding: mobile ? 0 : "0 12px",
+        height: "100%", padding: mobile ? 0 : "0 var(--space-12)",
         background: activeTopPanel === "agents" ? "var(--bg-selected)" : "none",
         border: "none",
         borderTop: activeTopPanel === "agents" ? "2px solid var(--accent)" : "2px solid transparent",
@@ -1991,10 +1991,10 @@ export function AppShell() {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            gap: 6,
+            gap: "var(--space-8)",
             width: mobile ? TOP_BAR_ICON_BUTTON_SIZE : undefined,
             height: "100%",
-            padding: mobile ? 0 : "0 12px",
+            padding: mobile ? 0 : "0 var(--space-12)",
             background: "none",
             border: "none",
             borderTop: "2px solid transparent",
@@ -2073,9 +2073,9 @@ export function AppShell() {
               title={title}
               aria-label={label}
               style={{
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-8)",
                 width: mobile ? TOP_BAR_ICON_BUTTON_SIZE : undefined,
-                height: "100%", padding: mobile ? 0 : "0 12px",
+                height: "100%", padding: mobile ? 0 : "0 var(--space-12)",
                 background: "none", border: "none",
                 borderTop: "2px solid transparent",
                 borderRight: "1px solid var(--border)",
@@ -2164,9 +2164,9 @@ export function AppShell() {
           aria-label={translate("system.prompt")}
           aria-pressed={activeTopPanel === "system"}
           style={{
-            display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+            display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-8)",
             width: mobile ? TOP_BAR_ICON_BUTTON_SIZE : undefined,
-            height: "100%", padding: mobile ? 0 : "0 12px",
+            height: "100%", padding: mobile ? 0 : "0 var(--space-12)",
             background: activeTopPanel === "system" ? "var(--bg-selected)" : "none",
             border: "none",
             borderTop: activeTopPanel === "system" ? "2px solid var(--accent)" : "2px solid transparent",
@@ -2201,9 +2201,9 @@ export function AppShell() {
           aria-label={translate("tools.title")}
           aria-pressed={activeTopPanel === "tools"}
           style={{
-            display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+            display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-8)",
             width: mobile ? TOP_BAR_ICON_BUTTON_SIZE : undefined,
-            height: "100%", padding: mobile ? 0 : "0 12px",
+            height: "100%", padding: mobile ? 0 : "0 var(--space-12)",
             background: activeTopPanel === "tools" ? "var(--bg-selected)" : "none",
             border: "none",
             borderTop: activeTopPanel === "tools" ? "2px solid var(--accent)" : "2px solid transparent",
@@ -2289,9 +2289,9 @@ export function AppShell() {
           display: "flex", alignItems: "center", justifyContent: "flex-end",
           flex: mobile ? 1 : undefined,
           minWidth: 0,
-          gap: mobile ? 7 : 10,
-          paddingLeft: mobile ? 6 : 12,
-          paddingRight: mobile ? 6 : 12,
+          gap: mobile ? "var(--space-8)" : "var(--space-12)",
+          paddingLeft: mobile ? "var(--space-4)" : "var(--space-12)",
+          paddingRight: mobile ? "var(--space-4)" : "var(--space-12)",
           height: "100%",
           overflow: "hidden",
           visibility: covered ? "hidden" : "visible",
@@ -2313,7 +2313,7 @@ export function AppShell() {
         {mobile ? (
           <>
             {tokens && tokens.input > 0 && (
-              <span className="mobile-session-stat-io" style={{ display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
+              <span className="mobile-session-stat-io" style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", flexShrink: 0 }}>
                 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <line x1="5" y1="8.5" x2="5" y2="1.5" /><polyline points="2 4 5 1.5 8 4" />
                 </svg>
@@ -2321,7 +2321,7 @@ export function AppShell() {
               </span>
             )}
             {tokens && tokens.output > 0 && (
-              <span className="mobile-session-stat-io" style={{ display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
+              <span className="mobile-session-stat-io" style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", flexShrink: 0 }}>
                 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <line x1="5" y1="1.5" x2="5" y2="8.5" /><polyline points="2 6 5 8.5 8 6" />
                 </svg>
@@ -2347,7 +2347,7 @@ export function AppShell() {
         ) : (
           <>
             {tokens && tokens.input > 0 && (
-              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
                 <svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <line x1="5" y1="8.5" x2="5" y2="1.5" /><polyline points="2 4 5 1.5 8 4" />
                 </svg>
@@ -2355,7 +2355,7 @@ export function AppShell() {
               </span>
             )}
             {tokens && tokens.output > 0 && (
-              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
                 <svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <line x1="5" y1="1.5" x2="5" y2="8.5" /><polyline points="2 6 5 8.5 8 6" />
                 </svg>
@@ -2363,7 +2363,7 @@ export function AppShell() {
               </span>
             )}
             {tokens && tokens.cacheRead > 0 && (
-              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
                 <svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M8.5 5a3.5 3.5 0 1 1-1-2.45" /><polyline points="6.5 1.5 8.5 2.5 7.5 4.5" />
                 </svg>
@@ -2376,7 +2376,7 @@ export function AppShell() {
               </span>
             )}
             {desktopContextText && (
-              <span style={{ display: "flex", alignItems: "center", gap: 4, color: contextColor }}>
+              <span style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", color: contextColor }}>
                 <svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M1 9 L1 5 Q1 1 5 1 Q9 1 9 5 L9 9" /><line x1="1" y1="9" x2="9" y2="9" />
                 </svg>
@@ -2703,7 +2703,7 @@ export function AppShell() {
                   background: "var(--bg-panel)",
                   borderBottom: "1px solid var(--border)",
                   boxShadow: "0 10px 28px rgba(0,0,0,0.10)",
-                  padding: "12px 16px",
+                  padding: "var(--space-12) var(--space-16)",
                 }}>
                   {sessionStats ? (() => {
                     const totalActiveMs = sessionStats.totalActiveMs ?? 0;
@@ -2749,12 +2749,12 @@ export function AppShell() {
                       compact = false,
                     ) => (
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{title}</div>
+                          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text)", marginBottom: "var(--space-8)" }}>{title}</div>
                           <div style={{
                             display: "grid",
                             gridTemplateColumns: compact ? "max-content max-content" : "auto minmax(0, 1fr)",
-                            columnGap: compact ? 14 : 12,
-                            rowGap: 4,
+                            columnGap: compact ? "var(--space-16)" : "var(--space-12)",
+                            rowGap: "var(--space-4)",
                             justifyContent: compact ? "start" : undefined,
                           }}>
                             {sectionRows.map(([label, value]) => (
@@ -2827,8 +2827,8 @@ export function AppShell() {
                     };
                     const sessionInfoSection = (
                       <div style={{ minWidth: 0 }}>
-                         <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{translate("session.infoSection")}</div>
-                        <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", columnGap: 12, rowGap: 8, alignItems: "start" }}>
+                         <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text)", marginBottom: "var(--space-8)" }}>{translate("session.infoSection")}</div>
+                        <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", columnGap: "var(--space-12)", rowGap: "var(--space-8)", alignItems: "start" }}>
                           {sessionRows.map((row) => (
                             <div key={`session-info:${row.label}`} style={{ display: "contents" }}>
                               <div style={{ color: "var(--text-dim)", whiteSpace: "nowrap" }}>{row.label}</div>
@@ -2847,8 +2847,8 @@ export function AppShell() {
                     );
                     const projectInfoSection = projectRows.length > 0 ? (
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{translate("session.projectSection")}</div>
-                        <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", columnGap: 12, rowGap: 8, alignItems: "start" }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text)", marginBottom: "var(--space-8)" }}>{translate("session.projectSection")}</div>
+                        <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", columnGap: "var(--space-12)", rowGap: "var(--space-8)", alignItems: "start" }}>
                           {projectRows.map((row) => (
                             <div key={`project-info:${row.label}`} style={{ display: "contents" }}>
                               <div style={{ color: "var(--text-dim)", whiteSpace: "nowrap" }}>{row.label}</div>
@@ -2872,12 +2872,12 @@ export function AppShell() {
                         gridTemplateColumns: isMobile
                           ? "1fr"
                           : "minmax(360px, 1.7fr) minmax(140px, 0.55fr) minmax(190px, 0.75fr)",
-                        gap: isMobile ? 16 : 24,
+                        gap: isMobile ? "var(--space-16)" : "var(--space-24)",
                         fontSize: 12,
                         lineHeight: 1.5,
                         fontFamily: "var(--font-mono)",
                       }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 16 : 20 }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? "var(--space-16)" : "var(--space-20)" }}>
                           {sessionInfoSection}
                           {projectInfoSection}
                         </div>
@@ -2962,7 +2962,7 @@ export function AppShell() {
           ) : initialCwdStatus === "validating" ? (
             <div
               role="status"
-              style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 24, color: "var(--text-muted)", textAlign: "center" }}
+              style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "var(--space-8)", padding: "var(--space-24)", color: "var(--text-muted)", textAlign: "center" }}
             >
                <div style={{ fontSize: 14, color: "var(--text)" }}>{translate("workspace.opening")}</div>
               <div style={{ maxWidth: "min(720px, 100%)", overflowWrap: "anywhere", fontFamily: "var(--font-mono)", fontSize: 12 }}>
@@ -2972,7 +2972,7 @@ export function AppShell() {
           ) : initialCwdStatus === "error" ? (
             <div
               role="alert"
-              style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 24, color: "var(--text-muted)", textAlign: "center" }}
+              style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "var(--space-8)", padding: "var(--space-24)", color: "var(--text-muted)", textAlign: "center" }}
             >
                <div style={{ fontSize: 14, color: "var(--danger)" }}>{translate("workspace.unable")}</div>
               <div style={{ maxWidth: "min(720px, 100%)", overflowWrap: "anywhere", fontFamily: "var(--font-mono)", fontSize: 12 }}>
@@ -2992,8 +2992,8 @@ export function AppShell() {
                   setInitialCwdStatus("idle");
                 }}
                 style={{
-                  marginTop: 4,
-                  padding: "6px 12px",
+                  marginTop: "var(--space-4)",
+                  padding: "var(--space-4) var(--space-12)",
                   border: "1px solid var(--border)",
                   borderRadius: 6,
                   background: "transparent",
@@ -3011,15 +3011,15 @@ export function AppShell() {
                  {translate("workspace.selectSession")}
               </div>
             ) : (
-              <div style={{ position: "absolute", top: 12, left: 12, display: "flex", alignItems: "flex-start", gap: 8, userSelect: "none", pointerEvents: "none" }}>
+              <div style={{ position: "absolute", top: 12, left: 12, display: "flex", alignItems: "flex-start", gap: "var(--space-8)", userSelect: "none", pointerEvents: "none" }}>
                 <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7, flexShrink: 0 }}>
                   <line x1="20" y1="12" x2="4" y2="12" /><polyline points="10 6 4 12 10 18" />
                 </svg>
                 <div>
-                   <div style={{ fontSize: 18, fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>{translate("workspace.getStarted")}</div>
+                   <div style={{ fontSize: 18, fontWeight: 600, color: "var(--text)", marginBottom: "var(--space-8)" }}>{translate("workspace.getStarted")}</div>
                   <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.8 }}>
-                     <span style={{ color: "var(--text-dim)", marginRight: 6 }}>1.</span>{translate("workspace.selectProject")}<br />
-                     <span style={{ color: "var(--text-dim)", marginRight: 6 }}>2.</span>{translate("workspace.addModels")}
+                     <span style={{ color: "var(--text-dim)", marginRight: "var(--space-8)" }}>1.</span>{translate("workspace.selectProject")}<br />
+                     <span style={{ color: "var(--text-dim)", marginRight: "var(--space-8)" }}>2.</span>{translate("workspace.addModels")}
                   </div>
                 </div>
               </div>

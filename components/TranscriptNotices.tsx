@@ -63,7 +63,7 @@ export const TranscriptNoticeLines = memo(function TranscriptNoticeLines({ notic
   const shown = notices.filter((notice) => !(notice.kind === "summary_cost" && notice.source === "compaction"));
   if (shown.length === 0) return null;
   return (
-    <div className="transcript-notices" style={{ display: "flex", flexDirection: "column", gap: 2, margin: "-6px 0 12px" }}>
+    <div className="transcript-notices" style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", margin: "-6px 0 var(--space-12)" }}>
       {shown.map((notice, index) => {
         const warning = notice.kind !== "cache_warm";
         return (
@@ -72,7 +72,7 @@ export const TranscriptNoticeLines = memo(function TranscriptNoticeLines({ notic
             style={{
               display: "flex",
               alignItems: "flex-start",
-              gap: 6,
+              gap: "var(--space-8)",
               fontSize: 12,
               lineHeight: 1.5,
               color: warning ? TRANSCRIPT_NOTICE_WARNING_COLOR : "var(--text-dim)",
@@ -80,7 +80,7 @@ export const TranscriptNoticeLines = memo(function TranscriptNoticeLines({ notic
             }}
           >
             {warning && (
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 3 }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: "var(--space-4)" }}>
                 <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
                 <line x1="12" y1="9" x2="12" y2="13" />
                 <line x1="12" y1="17" x2="12.01" y2="17" />

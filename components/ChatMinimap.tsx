@@ -28,7 +28,7 @@ interface Props {
 }
 
 const MINIMAP_WIDTH = 36;
-const MAX_NODE_GAP = 50;
+const MAX_NODE_GAP = 48;
 const MINIMAP_PADDING = 12;
 // The lock button sits at the bottom of the rail (6px inset + 30px): nodes stop
 // above it so the last turn stays visible and clickable.

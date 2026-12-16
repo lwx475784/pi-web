@@ -270,8 +270,8 @@ function QueuedMessageRow({ kind, text }: { kind: "steer" | "follow-up"; text: s
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 8,
-        padding: "3px 10px",
+        gap: "var(--space-8)",
+        padding: "var(--space-4) var(--space-8)",
         fontSize: 12,
         color: "var(--text-muted)",
         minWidth: 0,
@@ -282,7 +282,7 @@ function QueuedMessageRow({ kind, text }: { kind: "steer" | "follow-up"; text: s
           flexShrink: 0,
           fontSize: 10,
           fontFamily: "var(--font-mono)",
-          padding: "1px 7px",
+          padding: "1px var(--space-8)",
           borderRadius: 999,
           border: `1px solid ${kind === "steer" ? "color-mix(in srgb, var(--accent) 45%, transparent)" : "var(--border)"}`,
           color: kind === "steer" ? "var(--accent)" : "var(--text-dim)",
@@ -305,10 +305,10 @@ function ModelNoticeBanner({ tone, title, body, onClose, children }: { tone: "er
       style={{
         display: "flex",
         alignItems: "flex-start",
-        gap: 8,
+        gap: "var(--space-8)",
         maxHeight: 120,
-        marginBottom: 8,
-        padding: "7px 10px",
+        marginBottom: "var(--space-8)",
+        padding: "var(--space-8) var(--space-8)",
         overflowY: "auto",
         border: `1px solid color-mix(in srgb, ${tint} 30%, transparent)`,
         borderRadius: 6,
@@ -348,7 +348,7 @@ function ModelNoticeBanner({ tone, title, body, onClose, children }: { tone: "er
             flexShrink: 0,
             background: "none",
             border: "none",
-            padding: "0 2px",
+            padding: "0 var(--space-4)",
             cursor: "pointer",
             color: "inherit",
             opacity: 0.7,
@@ -378,8 +378,8 @@ export function MissingCwdBanner({ cwd, onFork }: { cwd?: string | null; onFork?
           onClick={onFork}
           style={{
             display: "block",
-            marginTop: 6,
-            padding: "2px 8px",
+            marginTop: "var(--space-8)",
+            padding: "var(--space-4) var(--space-8)",
             border: "1px solid currentColor",
             borderRadius: 5,
             background: "transparent",
@@ -447,12 +447,12 @@ function paletteShellStyle(maxHeight: string): React.CSSProperties {
 
 function paletteHeaderStyle(): React.CSSProperties {
   return {
-    padding: "8px 10px",
+    padding: "var(--space-8) var(--space-8)",
     borderBottom: "1px solid var(--border)",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
+    gap: "var(--space-8)",
     fontSize: 11,
     color: "var(--text-dim)",
     flexShrink: 0,
@@ -466,9 +466,9 @@ function paletteCardStyle(active: boolean): React.CSSProperties {
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-start",
-    gap: 4,
+    gap: "var(--space-4)",
     justifyContent: "center",
-    padding: "8px 10px",
+    padding: "var(--space-8) var(--space-8)",
     border: `1px solid ${active ? "var(--accent)" : "var(--border)"}`,
     borderRadius: 7,
     background: active ? "var(--bg-selected)" : "var(--bg-panel)",
@@ -2001,7 +2001,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         margin: 0,
         border: 0,
         background: "transparent",
-        padding: compact ? 0 : "0 16px 8px",
+        padding: compact ? 0 : "0 var(--space-16) var(--space-8)",
         // The transcript's right side: its 16px padding, the ChatMinimap's 36px
         // on a desktop, and its scrollbar's gutter, measured by ChatWindow (#1991).
         paddingRight: compact ? 0 : `calc(${isMobile ? 16 : 52}px + var(--chat-scrollbar, 0px))`,
@@ -2039,18 +2039,18 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             display: "flex",
             flexDirection: "column",
             minHeight: 72, // the header and one whole row
-            marginBottom: 8,
+            marginBottom: "var(--space-8)",
             border: "1px solid var(--border)",
             borderRadius: 6,
             background: "var(--bg-panel)",
-            padding: "5px 0",
+            padding: "var(--space-4) 0",
           }}>
             <div style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: 8,
-              padding: "2px 8px 4px 10px",
+              gap: "var(--space-8)",
+              padding: "var(--space-4) var(--space-8) var(--space-4) var(--space-8)",
             }}>
               <span style={{
                 fontSize: 10,
@@ -2068,8 +2068,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: 6,
-                    padding: "4px 12px",
+                    gap: "var(--space-8)",
+                    padding: "var(--space-4) var(--space-12)",
                     fontSize: 12,
                     color: "var(--text)",
                     background: "transparent",
@@ -2113,24 +2113,24 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         {/* Retry banner */}
         {retryInfo && (
           <div style={{
-            marginBottom: 8, padding: "5px 10px",
+            marginBottom: "var(--space-8)", padding: "var(--space-4) var(--space-8)",
             background: "color-mix(in srgb, var(--warning) 10%, transparent)", border: "1px solid color-mix(in srgb, var(--warning) 30%, transparent)",
             borderRadius: 6, fontSize: 12, color: "var(--warning)",
-            display: "flex", alignItems: "center", gap: 6,
+            display: "flex", alignItems: "center", gap: "var(--space-8)",
           }}>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
               <path d="M3 3v5h5" />
             </svg>
-             {t("chat.retrying", { attempt: retryInfo.attempt, max: retryInfo.maxAttempts })}{retryInfo.errorMessage && <span style={{ opacity: 0.7, marginLeft: 4 }}>— {retryInfo.errorMessage}</span>}
+             {t("chat.retrying", { attempt: retryInfo.attempt, max: retryInfo.maxAttempts })}{retryInfo.errorMessage && <span style={{ opacity: 0.7, marginLeft: "var(--space-4)" }}>— {retryInfo.errorMessage}</span>}
           </div>
         )}
         {compactResultText && (
           <div style={{
-            marginBottom: 8, padding: "5px 10px",
+            marginBottom: "var(--space-8)", padding: "var(--space-4) var(--space-8)",
             background: "color-mix(in srgb, var(--success) 8%, transparent)", border: "1px solid color-mix(in srgb, var(--success) 24%, transparent)",
             borderRadius: 6, fontSize: 12, color: "var(--success)",
-            display: "flex", alignItems: "center", gap: 6,
+            display: "flex", alignItems: "center", gap: "var(--space-8)",
           }}>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
               <polyline points="20 6 9 17 4 12" />
@@ -2144,8 +2144,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             style={{
               display: "flex",
               alignItems: "flex-start",
-              gap: 6,
-              marginBottom: 8,
+              gap: "var(--space-8)",
+              marginBottom: "var(--space-8)",
               padding: onDismissCompactError ? "3px 3px 3px 10px" : "7px 10px",
               background: "color-mix(in srgb, var(--danger) 7%, transparent)",
               border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
@@ -2162,14 +2162,14 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         )}
         {/* Quoted sessions: chips beside the attachments, removed with the × */}
         {attachedReferences.length > 0 && (
-          <div style={{ display: "flex", gap: 6, marginBottom: 6, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "var(--space-8)", marginBottom: "var(--space-8)", flexWrap: "wrap" }}>
             {attachedReferences.map((reference) => (
               <span
                 key={reference.id}
                 title={referenceTooltip(reference)}
                 style={{
-                  display: "flex", alignItems: "center", gap: 4,
-                  maxWidth: 260, padding: "3px 4px 3px 7px",
+                  display: "flex", alignItems: "center", gap: "var(--space-4)",
+                  maxWidth: 260, padding: "var(--space-4) var(--space-4) var(--space-4) var(--space-8)",
                   border: "1px solid color-mix(in srgb, var(--accent) 28%, transparent)", borderRadius: 6,
                   background: "color-mix(in srgb, var(--accent) 8%, var(--bg-panel))",
                   color: "var(--text)", fontSize: 12,
@@ -2203,7 +2203,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         )}
         {/* Image previews */}
         {attachedImages.length > 0 && (
-          <div style={{ display: "flex", gap: 6, marginBottom: 6, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "var(--space-8)", marginBottom: "var(--space-8)", flexWrap: "wrap" }}>
             {attachedImages.map((img, i) => (
               <div key={i} style={{ position: "relative", flexShrink: 0 }}>
                 <ImagePreview key={img.previewUrl} src={img.previewUrl}>
@@ -2257,7 +2257,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 title={t("chat.inputHistory")}
                 style={{
                   height: 30,
-                  padding: "0 10px",
+                  padding: "0 var(--space-8)",
                   borderBottom: "1px solid var(--border)",
                   display: "flex",
                   alignItems: "center",
@@ -2280,7 +2280,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                   <path d="M12 7v5l3 2" />
                 </svg>
               </div>
-              <div style={{ maxHeight: "calc(min(44vh, 360px) - 31px)", overflowY: "auto", padding: 4 }}>
+              <div style={{ maxHeight: "calc(min(44vh, 360px) - 31px)", overflowY: "auto", padding: "var(--space-4)" }}>
                 {inputHistory.map((item, index) => {
                   const active = index === historyActiveIndex;
                   return (
@@ -2299,8 +2299,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                         width: "100%",
                         display: "flex",
                         alignItems: "flex-start",
-                        gap: 8,
-                        padding: "7px 8px",
+                        gap: "var(--space-8)",
+                        padding: "var(--space-8) var(--space-8)",
                         border: "none",
                         borderRadius: 6,
                         background: active ? "var(--bg-selected)" : "none",
@@ -2329,7 +2329,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 <span>{t("chat.slashCommands", { label: argumentCompletions.length === 1 ? t("chat.match") : t("chat.matches", { count: argumentCompletions.length }) })}</span>
                 <span style={{ fontFamily: "var(--font-mono)" }}>{t("chat.tabEnter")}</span>
               </div>
-              <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", padding: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", padding: "var(--space-8)", display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
                 {argumentCompletions.map((item, index) => (
                   <button key={`${item.value}:${index}`} ref={(node) => { argumentCompletionItemRefs.current[index] = node; }} type="button" role="option" aria-selected={index === argumentCompletionIndex}
                     onMouseDown={(event) => { event.preventDefault(); applyArgumentCompletion(item); }}
@@ -2353,14 +2353,14 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                  <span>{slashCommandsLoading ? t("chat.loadingCommands") : t("chat.slashCommands", { label: slashCommandCountLabel })}</span>
                  <span style={{ fontFamily: "var(--font-mono)" }}>{t("chat.tabEnter")}</span>
               </div>
-              <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", padding: 10 }}>
+              <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", padding: "var(--space-8)" }}>
                 {!slashCommandsLoading && filteredSlashCommands.length === 0 ? (
-                  <div style={{ padding: "2px 2px 4px", fontSize: 12, color: "var(--text-dim)" }}>
+                  <div style={{ padding: "var(--space-4) var(--space-4) var(--space-4)", fontSize: 12, color: "var(--text-dim)" }}>
                      {t("chat.noCommands")}
                   </div>
                 ) : (
                   groupedSlashCommands.map((group) => (
-                    <section key={group.source} style={{ marginBottom: 12 }}>
+                    <section key={group.source} style={{ marginBottom: "var(--space-12)" }}>
                       <div
                         style={{
                           position: "sticky",
@@ -2369,8 +2369,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "space-between",
-                          gap: 8,
-                          padding: "4px 0 6px",
+                          gap: "var(--space-8)",
+                          padding: "var(--space-4) 0 var(--space-4)",
                           background: "var(--bg)",
                           color: "var(--text-dim)",
                           fontSize: 10,
@@ -2385,7 +2385,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                         style={{
                           display: "grid",
                           gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                          gap: 8,
+                          gap: "var(--space-8)",
                         }}
                       >
                         {group.items.map(({ command, index }) => {
@@ -2420,8 +2420,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                                 /{command.name}
                                 {dormant && (
                                   <span style={{
-                                    marginLeft: 6,
-                                    padding: "0 4px",
+                                    marginLeft: "var(--space-8)",
+                                    padding: "0 var(--space-4)",
                                     border: "1px solid var(--border)",
                                     borderRadius: 3,
                                     fontSize: 9,
@@ -2493,12 +2493,12 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               >
                 <div
                   style={{
-                    padding: "8px 10px",
+                    padding: "var(--space-8) var(--space-8)",
                     borderBottom: "1px solid var(--border)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    gap: 8,
+                    gap: "var(--space-8)",
                     fontSize: 11,
                     color: "var(--text-dim)",
                     flexShrink: 0,
@@ -2511,9 +2511,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                   </span>
                    <span style={{ fontFamily: "var(--font-mono)" }}>{t("chat.tabEnter")}</span>
                 </div>
-                <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", padding: 4 }}>
+                <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", padding: "var(--space-4)" }}>
                   {!indexLoading && atMatches.length === 0 ? (
-                    <div style={{ padding: "6px 8px", fontSize: 12, color: "var(--text-dim)" }}>
+                    <div style={{ padding: "var(--space-4) var(--space-8)", fontSize: 12, color: "var(--text-dim)" }}>
                        {needsServerSearch && !serverResultInUse ? t("chat.searching") : t("chat.noMatchingFiles")}
                     </div>
                   ) : (
@@ -2537,8 +2537,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                             width: "100%",
                             display: "flex",
                             alignItems: "center",
-                            gap: 8,
-                            padding: "6px 8px",
+                            gap: "var(--space-8)",
+                            padding: "var(--space-4) var(--space-8)",
                             border: "none",
                             borderRadius: 6,
                             background: active ? "var(--bg-selected)" : "none",
@@ -2592,12 +2592,12 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               >
                 <div
                   style={{
-                    padding: "8px 10px",
+                    padding: "var(--space-8) var(--space-8)",
                     borderBottom: "1px solid var(--border)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    gap: 8,
+                    gap: "var(--space-8)",
                     fontSize: 11,
                     color: "var(--text-dim)",
                     flexShrink: 0,
@@ -2610,9 +2610,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                   </span>
                   <span style={{ fontFamily: "var(--font-mono)" }}>{t("chat.tabEnter")}</span>
                 </div>
-                <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", padding: 4 }}>
+                <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", padding: "var(--space-4)" }}>
                   {!loading && hashMatches.length === 0 ? (
-                    <div style={{ padding: "6px 8px", fontSize: 12, color: "var(--text-dim)" }}>
+                    <div style={{ padding: "var(--space-4) var(--space-8)", fontSize: 12, color: "var(--text-dim)" }}>
                       {t("chat.noMatchingSessions")}
                     </div>
                   ) : (
@@ -2636,8 +2636,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                             width: "100%",
                             display: "flex",
                             flexDirection: "column",
-                            gap: 2,
-                            padding: "6px 8px",
+                            gap: "var(--space-4)",
+                            padding: "var(--space-4) var(--space-8)",
                             border: "none",
                             borderRadius: 6,
                             background: active ? "var(--bg-selected)" : "none",
@@ -2675,14 +2675,14 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               minWidth: 0,
               display: "flex",
               flexDirection: stackedComposer ? "column" : "row",
-              gap: 8,
+              gap: "var(--space-8)",
               alignItems: stackedComposer ? "stretch" : "center",
               background: "var(--bg)",
               border: compact ? "none" : `1px solid ${bashMode ? "var(--tool-bg)" : isStreaming && (onSteer || onFollowUp)
                 ? "color-mix(in srgb, var(--warning) 45%, transparent)"
                 : "color-mix(in srgb, var(--border) 70%, transparent)"}`,
               borderRadius: compact ? 0 : 14,
-              padding: compact ? 0 : isMobile ? "6px 6px 6px 12px" : "10px 10px 10px 14px",
+              padding: compact ? 0 : isMobile ? "var(--space-4) var(--space-4) var(--space-4) var(--space-12)" : "var(--space-8) var(--space-8) var(--space-8) var(--space-12)",
               boxShadow: compact ? "none" : "0 1px 2px rgba(15,23,42,0.04), 0 8px 24px -12px rgba(15,23,42,0.10)",
               transition: "border-color 0.15s, background 0.15s, box-shadow 0.15s",
             } as React.CSSProperties}
@@ -2757,7 +2757,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           </div>
 
           {isStreaming && !bashMode ? (
-            <div style={{ display: "flex", alignItems: "stretch", gap: 6, flexShrink: 0, alignSelf: "flex-end" }}>
+            <div style={{ display: "flex", alignItems: "stretch", gap: "var(--space-8)", flexShrink: 0, alignSelf: "flex-end" }}>
               {enhanceRestoreControl}
               {enhanceControl}
               {onSideChat && (
@@ -2788,8 +2788,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                   title={t("chat.steerHint")}
                   aria-label={t("chat.steer")}
                   style={{
-                    display: "flex", alignItems: "center", gap: 5,
-                    padding: "7px 12px",
+                    display: "flex", alignItems: "center", gap: "var(--space-4)",
+                    padding: "var(--space-8) var(--space-12)",
                     background: canQueueStreamingMessage ? "color-mix(in srgb, var(--warning) 14%, transparent)" : "none",
                     border: "1px solid color-mix(in srgb, var(--warning) 40%, transparent)",
                     borderRadius: 8,
@@ -2812,8 +2812,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                   aria-label={t("chat.followUp")}
                   aria-keyshortcuts={enterSendMode === "ctrlEnter" ? "Control+Alt+Enter Meta+Alt+Enter" : "Alt+Enter"}
                   style={{
-                    display: "flex", alignItems: "center", gap: 5,
-                    padding: "7px 12px",
+                    display: "flex", alignItems: "center", gap: "var(--space-4)",
+                    padding: "var(--space-8) var(--space-12)",
                     background: canQueueStreamingMessage ? "color-mix(in srgb, var(--accent) 14%, transparent)" : "none",
                     border: "1px solid color-mix(in srgb, var(--accent) 40%, transparent)",
                     borderRadius: 8,
@@ -2831,7 +2831,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               )}
             </div>
           ) : (
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 2, flexShrink: 0, alignSelf: "flex-end" }}>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--space-4)", flexShrink: 0, alignSelf: "flex-end" }}>
               {enhanceRestoreControl}
               {enhanceControl}
               <button
@@ -2841,9 +2841,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 aria-label={t("chat.send")}
                 style={{
                   flexShrink: 0,
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-8)",
                   // Mobile: icon-only so the placeholder and draft keep the width.
-                  ...(isMobile ? { width: 36, height: 36, padding: 0 } : { padding: "7px 14px" }),
+                  ...(isMobile ? { width: 36, height: 36, padding: 0 } : { padding: "var(--space-8) var(--space-12)" }),
                   background: (value.trim() || attachedImages.length) ? "var(--accent)" : "var(--bg-panel)",
                   border: "none",
                   borderRadius: 8,
@@ -2869,7 +2869,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
 
         {/* Bash mode status label */}
         {bashMode && (
-          <div className="text-xs px-2 py-1" style={{ color: bashExcluded ? "var(--text-muted)" : "var(--accent)", marginTop: 4 }}>
+          <div className="text-xs px-2 py-1" style={{ color: bashExcluded ? "var(--text-muted)" : "var(--accent)", marginTop: "var(--space-4)" }}>
              {t("chat.shell")} · {bashExcluded ? t("chat.outputLocal") : t("chat.outputModel")}
           </div>
         )}
@@ -2878,7 +2878,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           <div
             className="text-xs px-2 py-1"
             role={voice.status === "error" ? "alert" : "status"}
-            style={{ color: voice.status === "error" ? "var(--danger)" : "var(--text-muted)", marginTop: 4 }}
+            style={{ color: voice.status === "error" ? "var(--danger)" : "var(--text-muted)", marginTop: "var(--space-4)" }}
           >
             {voice.status === "error"
               ? t("chat.voiceError", { message: voice.error ?? "" })
@@ -2891,7 +2891,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         ) : null}
 
         {enhance.state.error && !compact ? (
-          <div className="text-xs px-2 py-1" role="alert" style={{ color: "var(--danger)", marginTop: 4 }}>
+          <div className="text-xs px-2 py-1" role="alert" style={{ color: "var(--danger)", marginTop: "var(--space-4)" }}>
             {t(ENHANCE_ERROR_MESSAGE_KEYS[enhance.state.error])}
           </div>
         ) : null}
@@ -2902,11 +2902,11 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           display: isMobile ? "grid" : "flex",
           gridTemplateColumns: isMobile ? "minmax(0, 1fr) auto" : undefined,
           alignItems: "center",
-          gap: 6,
+          gap: "var(--space-8)",
         }}>
 
           {/* LEFT: attach + model selector (idle) or steer/followup toggle (streaming) */}
-          <div style={{ flex: isMobile ? "1 1 auto" : "0 0 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 2 }}>
+          <div style={{ flex: isMobile ? "1 1 auto" : "0 0 auto", minWidth: 0, display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
             <button
               onClick={() => fileInputRef.current?.click()}
              title={t("chat.attachFiles")}
@@ -2991,7 +2991,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                   justifyContent: "center",
                   width: "100%",
                   height: controlSize,
-                  padding: "8px 10px",
+                  padding: "var(--space-8) var(--space-8)",
                   background: "none",
                   border: "none",
                   borderRadius: 9,
@@ -3046,8 +3046,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                     : t("chat.changeReasoning", { level: thinkingDisplayLabel })}
                   aria-label={t("chat.changeReasoningLabel")}
                   style={{
-                    display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
-                    padding: isMobile ? "0 10px" : "8px 12px",
+                    display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-4)",
+                    padding: isMobile ? "0 var(--space-8)" : "var(--space-8) var(--space-12)",
                     width: isMobile ? "auto" : undefined,
                     height: controlSize,
                     background: thinkingDropdownOpen ? "var(--bg-hover)" : "none",
@@ -3120,9 +3120,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                         >
                           <span style={{ flex: 1 }}>
                             {displayLabel}
-                            {showOriginal && <span style={{ fontSize: 10, color: "var(--text-dim)", fontFamily: "var(--font-mono)", marginLeft: 5 }}>({lvl})</span>}
+                            {showOriginal && <span style={{ fontSize: 10, color: "var(--text-dim)", fontFamily: "var(--font-mono)", marginLeft: "var(--space-4)" }}>({lvl})</span>}
                           </span>
-                          <span style={{ fontSize: 11, color: "var(--text-dim)", marginLeft: 8 }}>{desc}</span>
+                          <span style={{ fontSize: 11, color: "var(--text-dim)", marginLeft: "var(--space-8)" }}>{desc}</span>
                         </SelectorRow>
                       );
                     })}
@@ -3143,8 +3143,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                   title={t("chat.changeToolPreset") + `: ${toolPresetLabel}`}
                   aria-label={t("chat.changeToolPreset")}
                   style={{
-                    display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
-                    padding: isMobile ? "0 10px" : "8px 12px",
+                    display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-4)",
+                    padding: isMobile ? "0 var(--space-8)" : "var(--space-8) var(--space-12)",
                     width: isMobile ? "auto" : undefined,
                     height: controlSize,
                     background: toolDropdownOpen ? "var(--bg-hover)" : "none",
@@ -3194,8 +3194,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                           key={lvl}
                           onClick={() => { setToolDropdownOpen(false); if (!isActive) onToolPresetChange(preset); }}
                           style={{
-                            display: "flex", alignItems: "center", gap: 8,
-                            width: "100%", padding: "7px 12px",
+                            display: "flex", alignItems: "center", gap: "var(--space-8)",
+                            width: "100%", padding: "var(--space-8) var(--space-12)",
                             background: isActive ? "var(--bg-selected)" : "none",
                             border: "none",
                             color: isActive ? "var(--text)" : "var(--text-muted)",
@@ -3210,7 +3210,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                             ? <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><polyline points="1.5 5 4 7.5 8.5 2.5" /></svg>
                             : <span style={{ width: 10, flexShrink: 0 }} />}
                           <span style={{ flex: 1 }}>{lvl}</span>
-                          <span style={{ fontSize: 11, color: "var(--text-dim)", marginLeft: 8 }}>{desc}</span>
+                          <span style={{ fontSize: 11, color: "var(--text-dim)", marginLeft: "var(--space-8)" }}>{desc}</span>
                         </button>
                       );
                     })}
@@ -3224,8 +3224,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 <button
                   onClick={isCompacting ? onAbortCompaction : (e) => { if (!isStrayClick(e)) onCompact(); }}
                   style={{
-                    display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
-                    padding: isMobile ? "0 10px" : "8px 12px",
+                    display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-4)",
+                    padding: isMobile ? "0 var(--space-8)" : "var(--space-8) var(--space-12)",
                     width: isMobile ? "auto" : undefined,
                     height: controlSize,
                     background: isCompacting ? "color-mix(in srgb, var(--danger) 8%, transparent)" : "none",
@@ -3263,8 +3263,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 onClick={onAbort}
                  title={t("chat.stopAgent")}
                 style={{
-                  display: "flex", alignItems: "center", gap: 6,
-                  padding: "8px 14px",
+                  display: "flex", alignItems: "center", gap: "var(--space-8)",
+                  padding: "var(--space-8) var(--space-12)",
                   height: controlSize,
                   background: "color-mix(in srgb, var(--danger) 8%, transparent)",
                   border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
@@ -3290,7 +3290,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                  title={soundEnabled ? t("chat.disableSound") : t("chat.enableSound")}
                  aria-label={soundEnabled ? t("chat.disableSound") : t("chat.enableSound")}
                 style={{
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-4)",
                   width: controlSize,
                   height: controlSize,
                   padding: 0,

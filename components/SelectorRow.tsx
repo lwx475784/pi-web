@@ -68,8 +68,8 @@ export function SelectorRow({
         aria-selected={active}
         onClick={onSelect}
         style={{
-          display: "flex", alignItems: "center", gap: 8,
-          width: "100%", minWidth: 0, padding: gutter ? "7px 36px 7px 12px" : "7px 12px",
+          display: "flex", alignItems: "center", gap: "var(--space-8)",
+          width: "100%", minWidth: 0, padding: gutter ? "var(--space-8) var(--space-32) var(--space-8) var(--space-12)" : "var(--space-8) var(--space-12)",
           border: "none", background: "none",
           color: active ? "var(--text)" : "var(--text-muted)",
           cursor: "pointer", fontSize: 12, fontWeight: active ? 600 : 400,

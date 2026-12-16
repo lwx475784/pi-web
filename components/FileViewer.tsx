@@ -547,7 +547,7 @@ function DiffGapMarker({ count }: { count: number | null }) {
     <div
       style={{
         gridColumn: "1 / -1",
-        padding: "2px 16px",
+        padding: "var(--space-4) var(--space-16)",
         color: "var(--text-dim)",
         background: "var(--bg-panel)",
         fontSize: 11,
@@ -585,7 +585,7 @@ export function DiffView({
   const hasChanges = diff.some((l) => l.type !== "gap" && isChange(l));
   if (!hasChanges) {
     return (
-      <div style={{ padding: "12px 16px", fontSize: 12, color: "var(--text-dim)", fontFamily: "var(--font-mono)" }}>
+      <div style={{ padding: "var(--space-12) var(--space-16)", fontSize: 12, color: "var(--text-dim)", fontFamily: "var(--font-mono)" }}>
         {t("i18n.noChanges")}
       </div>
     );
@@ -636,7 +636,7 @@ export function DiffView({
               <span
                 style={{
                   minWidth: 16,
-                  padding: "0 6px",
+                  padding: "0 var(--space-4)",
                   color: prefixColor,
                   userSelect: "none",
                   flexShrink: 0,
@@ -650,7 +650,7 @@ export function DiffView({
                 style={{
                   flexShrink: wrapLines ? 1 : 0,
                   minWidth: 0,
-                  padding: "0 8px 0 0",
+                  padding: "0 var(--space-8) 0 0",
                   whiteSpace: wrapLines ? "pre-wrap" : "pre",
                   overflowWrap: wrapLines ? "anywhere" : "normal",
                   color: "var(--text)",
@@ -700,7 +700,7 @@ export function SplitDiffView({
   const isChange = (row: DiffRow) => row.left.type !== "context" || row.right.type !== "context";
   if (!rows.some((row) => row.type !== "gap" && isChange(row))) {
     return (
-      <div style={{ padding: "12px 16px", fontSize: 12, color: "var(--text-dim)", fontFamily: "var(--font-mono)" }}>
+      <div style={{ padding: "var(--space-12) var(--space-16)", fontSize: 12, color: "var(--text-dim)", fontFamily: "var(--font-mono)" }}>
         {t("i18n.noChanges")}
       </div>
     );
@@ -725,7 +725,7 @@ export function SplitDiffView({
       <span
         style={{
           minWidth: 16,
-          padding: "0 6px",
+          padding: "0 var(--space-4)",
           color: cell.type === "added" ? "var(--success)" : cell.type === "removed" ? "var(--danger)" : "var(--text-dim)",
           userSelect: "none",
           flexShrink: 0,
@@ -739,7 +739,7 @@ export function SplitDiffView({
         style={{
           flex: "1 1 auto",
           minWidth: 0,
-          padding: "0 8px 0 0",
+          padding: "0 var(--space-8) 0 0",
           whiteSpace: "pre-wrap",
           overflowWrap: "anywhere",
           color: "var(--text)",
@@ -797,8 +797,8 @@ function ImageViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 12,
-          padding: "4px 16px",
+          gap: "var(--space-12)",
+          padding: "var(--space-4) var(--space-16)",
           borderBottom: "1px solid var(--border)",
           fontSize: 11,
           color: "var(--text-dim)",
@@ -814,7 +814,7 @@ function ImageViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
         {formatSizeStr && <span>{formatSizeStr}</span>}
         <span
           title={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
-          style={{ display: "flex", alignItems: "center", gap: 4, color: watching ? "var(--success)" : "var(--text-dim)" }}
+          style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", color: watching ? "var(--success)" : "var(--text-dim)" }}
         >
           <span
             style={{
@@ -838,7 +838,7 @@ function ImageViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          padding: 16,
+          padding: "var(--space-16)",
           backgroundImage:
             "linear-gradient(45deg, var(--bg) 25%, transparent 25%), linear-gradient(-45deg, var(--bg) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--bg) 75%), linear-gradient(-45deg, transparent 75%, var(--bg) 75%)",
           backgroundSize: "16px 16px",
@@ -897,8 +897,8 @@ function AudioViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 12,
-          padding: "4px 16px",
+          gap: "var(--space-12)",
+          padding: "var(--space-4) var(--space-16)",
           borderBottom: "1px solid var(--border)",
           fontSize: 11,
           color: "var(--text-dim)",
@@ -914,7 +914,7 @@ function AudioViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
         {size != null && <span>{formatSize(size)}</span>}
         <span
           title={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
-          style={{ display: "flex", alignItems: "center", gap: 4, color: watching ? "var(--success)" : "var(--text-dim)" }}
+          style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", color: watching ? "var(--success)" : "var(--text-dim)" }}
         >
           <span
             style={{
@@ -936,13 +936,13 @@ function AudioViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          padding: 24,
+          padding: "var(--space-24)",
           background: "var(--bg-panel)",
         }}
       >
         <div style={{ width: "min(680px, 100%)" }}>
           {error && (
-            <div style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12, textAlign: "center" }}>
+            <div style={{ color: "var(--danger)", fontSize: 13, marginBottom: "var(--space-12)", textAlign: "center" }}>
               {error}
             </div>
           )}
@@ -980,8 +980,8 @@ function VideoViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 12,
-          padding: "4px 16px",
+          gap: "var(--space-12)",
+          padding: "var(--space-4) var(--space-16)",
           borderBottom: "1px solid var(--border)",
           fontSize: 11,
           color: "var(--text-dim)",
@@ -997,7 +997,7 @@ function VideoViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
         {size != null && <span>{formatSize(size)}</span>}
         <span
           title={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
-          style={{ display: "flex", alignItems: "center", gap: 4, color: watching ? "var(--success)" : "var(--text-dim)" }}
+          style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", color: watching ? "var(--success)" : "var(--text-dim)" }}
         >
           <span
             style={{
@@ -1019,14 +1019,14 @@ function VideoViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          padding: 24,
+          padding: "var(--space-24)",
           background: "var(--bg-panel)",
           minHeight: 0,
         }}
       >
         <div style={{ width: "min(960px, 100%)", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 0 }}>
           {error && (
-            <div style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12, textAlign: "center" }}>
+            <div style={{ color: "var(--danger)", fontSize: 13, marginBottom: "var(--space-12)", textAlign: "center" }}>
               {error}
             </div>
           )}
@@ -1067,8 +1067,8 @@ function DocumentViewer({ filePath, cwd, sourceSessionId, initialPage, watchEnab
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 12,
-          padding: "4px 16px",
+          gap: "var(--space-12)",
+          padding: "var(--space-4) var(--space-16)",
           borderBottom: "1px solid var(--border)",
           fontSize: 11,
           color: "var(--text-dim)",
@@ -1084,7 +1084,7 @@ function DocumentViewer({ filePath, cwd, sourceSessionId, initialPage, watchEnab
         <DownloadLink filePath={filePath} sourceSessionId={sourceSessionId} />
         <span
           title={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
-          style={{ display: "flex", alignItems: "center", gap: 4, color: watching ? "var(--success)" : "var(--text-dim)", flexShrink: 0 }}
+          style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", color: watching ? "var(--success)" : "var(--text-dim)", flexShrink: 0 }}
         >
           <span
             style={{
@@ -1101,7 +1101,7 @@ function DocumentViewer({ filePath, cwd, sourceSessionId, initialPage, watchEnab
       </div>
       <div style={{ flex: 1, minHeight: 0, background: "var(--bg-panel)" }}>
         {error ? (
-          <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, color: "var(--danger)", fontSize: 13, textAlign: "center" }}>
+          <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--space-24)", color: "var(--danger)", fontSize: 13, textAlign: "center" }}>
             {error}
           </div>
         ) : (
@@ -1855,8 +1855,8 @@ function TextFileViewer({
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 8,
-          padding: "5px 12px",
+          gap: "var(--space-8)",
+          padding: "var(--space-4) var(--space-12)",
           borderBottom: "1px solid var(--border)",
           fontSize: 11,
           color: "var(--text-dim)",
@@ -2013,8 +2013,8 @@ function TextFileViewer({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            gap: 10,
-            padding: "5px 8px",
+            gap: "var(--space-12)",
+            padding: "var(--space-4) var(--space-8)",
             border: "1px solid var(--border)",
             borderRadius: 6,
             color: "var(--text-dim)",
@@ -2084,7 +2084,7 @@ function TextFileViewer({
             layout={diffLayout}
           />
         ) : isHtml && effectiveDisplayMode === "preview" && data?.truncated && !htmlFull?.text ? (
-          <div style={{ padding: 24, color: "var(--text-dim)", fontSize: 12 }}>
+          <div style={{ padding: "var(--space-24)", color: "var(--text-dim)", fontSize: 12 }}>
             {htmlFull?.error ?? t("i18n.loading")}
           </div>
         ) : isHtml && effectiveDisplayMode === "preview" ? (
@@ -2097,7 +2097,7 @@ function TextFileViewer({
         ) : isMarkdown && effectiveDisplayMode === "preview" ? (
           <div
             className="markdown-body markdown-file-preview"
-            style={{ padding: "24px 32px" }}
+            style={{ padding: "var(--space-24) var(--space-32)" }}
           >
             {frontmatter?.data && <FrontmatterCard data={frontmatter.data} />}
             <ReactMarkdown
@@ -2118,7 +2118,7 @@ function TextFileViewer({
           />
         ) : isBinary ? (
           // Decoded bytes are noise; opening a file never downloads it on its own (#1401).
-          <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, color: "var(--text-muted)", fontSize: 13, textAlign: "center" }}>
+          <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "var(--space-12)", padding: "var(--space-24)", color: "var(--text-muted)", fontSize: 13, textAlign: "center" }}>
             <span>{t("files.binaryNoPreview")}</span>
             <a
               href={getFileApiUrl(filePath, "download", sourceSessionId)}

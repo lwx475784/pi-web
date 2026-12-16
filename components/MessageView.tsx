@@ -145,8 +145,8 @@ function SafeMarkdownBody({ children, className, maxHeight, ...props }: React.Co
         style={{
           display: "block",
           width: "100%",
-          margin: "4px 0",
-          padding: "7px 10px",
+          margin: "var(--space-4) 0",
+          padding: "var(--space-8) var(--space-8)",
           border: "1px solid var(--border)",
           borderRadius: 6,
           background: "var(--bg-panel)",
@@ -165,7 +165,7 @@ function SafeMarkdownBody({ children, className, maxHeight, ...props }: React.Co
       <pre
         style={{
           margin: 0,
-          padding: "8px 10px",
+          padding: "var(--space-8) var(--space-8)",
           whiteSpace: "pre-wrap",
           wordBreak: "break-word",
           fontFamily: "var(--font-mono)",
@@ -287,8 +287,8 @@ function formatTime(ts?: number): string | null {
 }
 
 const MESSAGE_ACTION_STYLE: React.CSSProperties = {
-  display: "flex", alignItems: "center", gap: 4,
-  padding: "3px 8px", height: 22,
+  display: "flex", alignItems: "center", gap: "var(--space-4)",
+  padding: "var(--space-4) var(--space-8)", height: 22,
   background: "none", border: "none",
   borderRadius: 5,
   color: "var(--text-dim)",
@@ -341,7 +341,7 @@ function MessageCopyButton({ text, visible = true }: { text: string; visible?: b
 
 const COPY_MENU_ITEM_STYLE: React.CSSProperties = {
   display: "block", width: "100%", textAlign: "left",
-  padding: "5px 10px",
+  padding: "var(--space-4) var(--space-8)",
   background: "none", border: "none",
   color: "var(--text)",
   cursor: "pointer",
@@ -453,8 +453,8 @@ function MessageCopyMenu({ text, targetRef, visible = true }: {
           borderLeft: "1px solid var(--border)",
           borderTopLeftRadius: 0,
           borderBottomLeftRadius: 0,
-          paddingLeft: 5,
-          paddingRight: 5,
+          paddingLeft: "var(--space-4)",
+          paddingRight: "var(--space-4)",
         }}
         onMouseEnter={(e) => { if (!menuOpen) e.currentTarget.style.color = "var(--accent)"; }}
         onMouseLeave={(e) => { if (!menuOpen) e.currentTarget.style.color = "var(--text-dim)"; }}
@@ -465,9 +465,9 @@ function MessageCopyMenu({ text, targetRef, visible = true }: {
         <div
           role="menu"
           style={{
-            position: "absolute", top: "100%", left: 0, marginTop: 4, zIndex: 260,
+            position: "absolute", top: "100%", left: 0, marginTop: "var(--space-4)", zIndex: 260,
             minWidth: 132,
-            padding: 3,
+            padding: "var(--space-4)",
             border: "1px solid var(--border)",
             borderRadius: 6,
             background: "var(--bg)",
@@ -634,7 +634,7 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
   const editTarget = commandText ? replaceUserMessageText(message, commandText) : message;
 
   const imageBlocksNode = imageBlocks.length > 0 && (
-    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+    <div style={{ display: "flex", gap: "var(--space-8)", flexWrap: "wrap" }}>
       {imageBlocks.map((img, i) => {
         const src = imageSrc(img);
         return (
@@ -655,11 +655,11 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
 
   return (
     <div
-      style={{ marginBottom: 16, display: "flex", flexDirection: "column", alignItems: "flex-end" }}
+      style={{ marginBottom: "var(--space-16)", display: "flex", flexDirection: "column", alignItems: "flex-end" }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 6, maxWidth: "85%" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--space-8)", maxWidth: "85%" }}>
         <div
           style={{
             flex: 1,
@@ -668,14 +668,14 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
             border: isEditing ? "1px solid color-mix(in srgb, var(--accent) 62%, var(--user-bg))" : "1px solid var(--user-border, color-mix(in srgb, var(--accent) 20%, transparent))",
             boxShadow: isEditing ? "0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent)" : undefined,
             borderRadius: 12,
-            padding: "8px 12px",
+            padding: "var(--space-8) var(--space-12)",
             fontSize: "calc(14px + var(--chat-font-size-offset, 0px))",
             lineHeight: 1.6,
             color: "var(--text)",
             wordBreak: "break-word",
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)", minWidth: 0 }}>
             {imageBlocksNode}
             {skill && (
               <ExpandableBlock
@@ -699,12 +699,12 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
       {(time || canFork || canEdit || true) && (
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "flex-end",
-          gap: 6, marginTop: 3,
+          gap: "var(--space-8)", marginTop: "var(--space-4)",
         }}>
           <MessageCopyButton text={copyTarget} visible={hovered} />
           {(canFork || canEdit || canCancelEdit) && (
             <div style={{
-              display: "flex", gap: 3,
+              display: "flex", gap: "var(--space-4)",
               opacity: (hovered || forking || canCancelEdit) ? 1 : 0,
               pointerEvents: (hovered || forking || canCancelEdit) ? "auto" : "none",
               transition: "opacity 0.12s",
@@ -714,8 +714,8 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
                   onClick={() => onEditContent!(editTarget, entryId!)}
                    title={t("i18n.editFromHereTitle")}
                   style={{
-                    display: "flex", alignItems: "center", gap: 4,
-                    padding: "3px 8px", height: 22,
+                    display: "flex", alignItems: "center", gap: "var(--space-4)",
+                    padding: "var(--space-4) var(--space-8)", height: 22,
                     background: "none", border: "none",
                     borderRadius: 5,
                     color: "var(--text-dim)",
@@ -740,8 +740,8 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
                   title={t("i18n.cancel")}
                   aria-label={t("i18n.cancel")}
                   style={{
-                    display: "flex", alignItems: "center", gap: 4,
-                    padding: "3px 8px", height: 22,
+                    display: "flex", alignItems: "center", gap: "var(--space-4)",
+                    padding: "var(--space-4) var(--space-8)", height: 22,
                     background: "none", border: "none",
                     borderRadius: 5,
                     color: "var(--accent)",
@@ -762,8 +762,8 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
                   disabled={forking}
                    title={forking ? t("i18n.creatingSession") : t("i18n.newSessionTitle")}
                   style={{
-                    display: "flex", alignItems: "center", gap: 4,
-                    padding: "3px 8px", height: 22,
+                    display: "flex", alignItems: "center", gap: "var(--space-4)",
+                    padding: "var(--space-4) var(--space-8)", height: 22,
                     background: "none", border: "none",
                     borderRadius: 5,
                     color: forking ? "var(--accent)" : "var(--text-dim)",
@@ -800,11 +800,11 @@ export function AssistantMessageHeader({ modelName, estimatedTokens = 0, tps = n
   const { t } = useI18n();
   const bg = tps !== null ? (tps >= 50 ? "#53b3cb" : tps >= 30 ? "#9bc53d" : tps >= 15 ? "#f9c22e" : "#e01a4f") : undefined;
   return (
-    <div style={{ fontSize: 11, lineHeight: 1.5, minHeight: "calc(1.5em + 2px)", color: "var(--text-dim)", marginBottom: 4, display: "flex", alignItems: "center", gap: 6, fontVariantNumeric: "tabular-nums" }}>
+    <div style={{ fontSize: 11, lineHeight: 1.5, minHeight: "calc(1.5em + 2px)", color: "var(--text-dim)", marginBottom: "var(--space-4)", display: "flex", alignItems: "center", gap: "var(--space-8)", fontVariantNumeric: "tabular-nums" }}>
       {modelName && <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{modelName}</span>}
       {estimatedTokens > 0 && (
-        <span style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0, whiteSpace: "nowrap", color: "var(--text)" }} title={t("i18n.estimatedTokens")}>
-          <span style={{ display: "flex", alignItems: "center", gap: 2, fontSize: 11, fontWeight: 400 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", flexShrink: 0, whiteSpace: "nowrap", color: "var(--text)" }} title={t("i18n.estimatedTokens")}>
+          <span style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", fontSize: 11, fontWeight: 400 }}>
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="5" y1="1.5" x2="5" y2="8.5" /><polyline points="2 6 5 8.5 8 6" />
             </svg>
@@ -812,7 +812,7 @@ export function AssistantMessageHeader({ modelName, estimatedTokens = 0, tps = n
           </span>
           {tps !== null && (
             // Room for `99.9 t/s` plus a pixel of glyph rounding; a faster rate widens it.
-            <span style={{ marginLeft: 6, padding: "1px 6px", minWidth: "calc(8ch + 1px)", boxSizing: "content-box", textAlign: "center", borderRadius: 4, background: bg, color: "#fff", fontSize: 11, fontWeight: 400 }}>
+            <span style={{ marginLeft: "var(--space-8)", padding: "1px var(--space-4)", minWidth: "calc(8ch + 1px)", boxSizing: "content-box", textAlign: "center", borderRadius: 4, background: bg, color: "#fff", fontSize: 11, fontWeight: 400 }}>
               {tps.toFixed(1)} t/s
             </span>
           )}
@@ -1009,7 +1009,7 @@ function AssistantMessageView({
       ref={messageRootRef}
       data-message-role="assistant"
       data-entry-id={entryId}
-      style={{ marginBottom: 16 }}
+      style={{ marginBottom: "var(--space-16)" }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -1019,7 +1019,7 @@ function AssistantMessageView({
         tps={isStreaming ? tps : null}
       />
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
         {/* Not keyed by the entry id: a message of this run gets one when the file is
             read again, and its blocks keep their state across that read (#1184). */}
         {blockItems.map(({ block, originalIndex }) => (
@@ -1031,8 +1031,8 @@ function AssistantMessageView({
         <div
           role="alert"
           style={{
-            marginTop: blocks.length > 0 ? 8 : 0,
-            padding: "7px 10px",
+            marginTop: blocks.length > 0 ? "var(--space-8)" : 0,
+            padding: "var(--space-8) var(--space-8)",
             border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
             borderRadius: 6,
             background: "color-mix(in srgb, var(--danger) 7%, transparent)",
@@ -1052,8 +1052,8 @@ function AssistantMessageView({
         <div
           role="alert"
           style={{
-            marginTop: blocks.length > 0 || providerError ? 8 : 0,
-            padding: "7px 10px",
+            marginTop: blocks.length > 0 || providerError ? "var(--space-8)" : 0,
+            padding: "var(--space-8) var(--space-8)",
             border: "1px solid color-mix(in srgb, var(--warning) 30%, transparent)",
             borderRadius: 6,
             background: "color-mix(in srgb, var(--warning) 7%, transparent)",
@@ -1073,8 +1073,8 @@ function AssistantMessageView({
               disabled={isCompacting}
               style={{
                 display: "block",
-                marginTop: 8,
-                padding: "3px 8px",
+                marginTop: "var(--space-8)",
+                padding: "var(--space-4) var(--space-8)",
                 border: "1px solid currentColor",
                 borderRadius: 5,
                 background: "transparent",
@@ -1087,7 +1087,7 @@ function AssistantMessageView({
             </button>
           )}
           {unansweredTruncation && compactError && (
-            <div style={{ marginTop: 8, color: "var(--danger)", whiteSpace: "pre-wrap" }}>{compactError}</div>
+            <div style={{ marginTop: "var(--space-8)", color: "var(--danger)", whiteSpace: "pre-wrap" }}>{compactError}</div>
           )}
         </div>
       )}
@@ -1099,13 +1099,13 @@ function AssistantMessageView({
       <div
         data-message-actions
         style={{
-          display: "flex", alignItems: "center", gap: 8, marginTop: 4,
+          display: "flex", alignItems: "center", gap: "var(--space-8)", marginTop: "var(--space-4)",
         }}
       >
         {stats.length > 0 && !isStreaming && (
           // One item per count: a single space at 11px ran them together. The
           // spaces stay in the text for copying; the flex gap draws the room.
-          <div style={{ display: "flex", flexWrap: "wrap", columnGap: 7, fontSize: 11, color: "var(--text-dim)", fontVariantNumeric: "tabular-nums" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", columnGap: "var(--space-8)", fontSize: 11, color: "var(--text-dim)", fontVariantNumeric: "tabular-nums" }}>
             {stats.map((part, index) => (
               <Fragment key={index}>{index > 0 && " "}<UsagePart part={part} /></Fragment>
             ))}
@@ -1148,7 +1148,7 @@ function TextBlock({ block, isStreaming, cwd, onOpenFile }: { block: TextContent
       <div
         data-message-text
         title={block.text}
-        style={{ fontSize: 12, color: "var(--text-muted)", padding: "2px 0" }}
+        style={{ fontSize: 12, color: "var(--text-muted)", padding: "var(--space-4) 0" }}
       >
         {t("chat.unparsedToolCall", { tool: unparsedTool })}
       </div>
@@ -1240,10 +1240,10 @@ export function ThinkingBlock({ block, duration, sessionId, entryId, blockIndex 
 
   return (
     <div style={{
-      display: "flex", alignItems: "flex-start", gap: 6, minWidth: 0,
+      display: "flex", alignItems: "flex-start", gap: "var(--space-8)", minWidth: 0,
       border: "1px solid var(--border)",
       borderRadius: 7,
-      padding: "6px 10px",
+      padding: "var(--space-4) var(--space-8)",
       background: "var(--bg)",
       fontFamily: "var(--font-mono)",
       fontSize: "calc(11px + var(--chat-font-size-offset, 0px))",
@@ -1258,7 +1258,7 @@ export function ThinkingBlock({ block, duration, sessionId, entryId, blockIndex 
         style={{
           display: "inline-flex",
           alignItems: "center",
-          gap: 6,
+          gap: "var(--space-8)",
           width: expanded ? 14 : "100%",
           flexShrink: expanded ? 0 : 1,
           minWidth: 0,
@@ -1439,10 +1439,10 @@ function ToolCallBlock({ block, result, notRun, duration, clock, onOpenSubagent,
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 7,
+            gap: "var(--space-8)",
             flex: 1,
             minWidth: 0,
-            padding: "6px 10px",
+            padding: "var(--space-4) var(--space-8)",
             background: "none",
             border: "none",
             color: "var(--text-muted)",
@@ -1516,7 +1516,7 @@ function ToolCallBlock({ block, result, notRun, duration, clock, onOpenSubagent,
         toolFields ? (
           <div
             style={{
-              padding: "6px 10px 8px",
+              padding: "var(--space-4) var(--space-8) var(--space-8)",
               background: "var(--bg-subtle)",
               borderTop: isError ? "1px solid color-mix(in srgb, var(--danger) 25%, transparent)" : "1px solid color-mix(in srgb, var(--success) 20%, transparent)",
             }}
@@ -1527,7 +1527,7 @@ function ToolCallBlock({ block, result, notRun, duration, clock, onOpenSubagent,
           <pre
             style={{
               margin: 0,
-              padding: "8px 10px",
+              padding: "var(--space-8) var(--space-8)",
               color: "var(--text-muted)",
               fontSize: "calc(12px + var(--chat-font-size-offset, 0px))",
               lineHeight: 1.5,
@@ -1556,7 +1556,7 @@ function ToolCallBlock({ block, result, notRun, duration, clock, onOpenSubagent,
         <div
           data-image-unsupported-notice
           style={{
-            padding: "6px 10px",
+            padding: "var(--space-4) var(--space-8)",
             color: TRANSCRIPT_NOTICE_WARNING_COLOR,
             fontSize: "calc(12px + var(--chat-font-size-offset, 0px))",
             lineHeight: 1.5,
@@ -1690,7 +1690,7 @@ export function PatchDiffFiles({ files, layout }: { files: SplitDiffFile[]; layo
                 position: "sticky",
                 top: 0,
                 zIndex: 1,
-                padding: "5px 10px",
+                padding: "var(--space-4) var(--space-8)",
                 color: "var(--text-dim)",
                 background: "var(--bg-panel)",
                 borderBottom: "1px solid var(--border)",
@@ -1741,7 +1741,7 @@ function DiffGapRow({ gap }: { gap: SplitDiffGap }) {
     <div
       style={{
         gridColumn: "1 / -1",
-        padding: "0 10px",
+        padding: "0 var(--space-8)",
         color: "var(--text-dim)",
         background: "var(--bg-panel)",
         borderTop: "1px solid var(--border)",
@@ -1779,7 +1779,7 @@ function SplitDiffHeader({ title, side }: { title: string; side: "left" | "right
     <div
       title={title}
       style={{
-        padding: "5px 10px",
+        padding: "var(--space-4) var(--space-8)",
         color: "var(--text-dim)",
         borderRight: side === "left" ? "1px solid var(--border)" : "none",
         overflow: "hidden",
@@ -1818,7 +1818,7 @@ function SplitDiffCellView({ cell, side }: { cell: SplitDiffCell; side: "left" |
       <span
         style={{
           width: 42,
-          padding: "0 6px",
+          padding: "0 var(--space-4)",
           textAlign: "right",
           color: "var(--text-dim)",
           userSelect: "none",
@@ -1832,7 +1832,7 @@ function SplitDiffCellView({ cell, side }: { cell: SplitDiffCell; side: "left" |
       <span
         style={{
           width: 18,
-          padding: "0 5px",
+          padding: "0 var(--space-4)",
           color: markerColor,
           userSelect: "none",
           fontWeight: cell.type === "context" || cell.type === "empty" ? 400 : 700,
@@ -1845,7 +1845,7 @@ function SplitDiffCellView({ cell, side }: { cell: SplitDiffCell; side: "left" |
         style={{
           flex: 1,
           minWidth: 0,
-          padding: "0 10px 0 0",
+          padding: "0 var(--space-8) 0 0",
           color: cell.type === "empty" ? "var(--text-dim)" : "var(--text)",
           whiteSpace: "pre-wrap",
           overflowWrap: "anywhere",
@@ -1897,7 +1897,7 @@ function PatchTextView({ text }: { text: string }) {
             <span
               style={{
                 width: 48,
-                padding: "0 8px",
+                padding: "0 var(--space-8)",
                 color: "var(--text-dim)",
                 background: "var(--bg-panel)",
                 borderRight: "1px solid var(--border)",
@@ -1908,7 +1908,7 @@ function PatchTextView({ text }: { text: string }) {
             >
               {i + 1}
             </span>
-            <span style={{ padding: "0 10px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", color }}>
+            <span style={{ padding: "0 var(--space-8)", whiteSpace: "pre-wrap", overflowWrap: "anywhere", color }}>
               {line || "\u00a0"}
             </span>
           </div>
@@ -1985,9 +1985,9 @@ function ResultImages({ images, isError }: { images: ImageContent[]; isError: bo
     <div
       style={{
         display: "flex",
-        gap: 8,
+        gap: "var(--space-8)",
         flexWrap: "wrap",
-        padding: "10px",
+        padding: "var(--space-8)",
         background: "var(--bg)",
         borderTop: `1px solid ${isError ? "color-mix(in srgb, var(--danger) 30%, transparent)" : "color-mix(in srgb, var(--success) 15%, transparent)"}`,
       }}
@@ -2038,7 +2038,7 @@ function PairedResult({ text, isEmpty, isError }: {
       <pre
         style={{
           margin: 0,
-          padding: "8px 10px",
+          padding: "var(--space-8) var(--space-8)",
           color: isError ? "var(--danger)" : (isEmpty ? "var(--text-dim)" : "var(--text-muted)"),
           fontSize: "calc(12px + var(--chat-font-size-offset, 0px))",
           lineHeight: 1.5,
@@ -2068,7 +2068,7 @@ function CompactionMessageView({ message }: { message: CustomMessage }) {
   const costNotice = getTranscriptNotices(message).find((notice) => notice.kind === "summary_cost" && notice.source === "compaction");
 
   return (
-    <div style={{ marginBottom: 16 }}>
+    <div style={{ marginBottom: "var(--space-16)" }}>
       <div
         style={{
           border: "1px solid var(--border)",
@@ -2081,8 +2081,8 @@ function CompactionMessageView({ message }: { message: CustomMessage }) {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 8,
-            padding: "7px 10px",
+            gap: "var(--space-8)",
+            padding: "var(--space-8) var(--space-8)",
             borderBottom: "1px solid var(--border)",
             background: "var(--bg-panel)",
             color: "var(--text-muted)",
@@ -2094,7 +2094,7 @@ function CompactionMessageView({ message }: { message: CustomMessage }) {
           {time && <span style={{ marginLeft: "auto", color: "var(--text-dim)", fontSize: 10 }}>{time}</span>}
         </div>
 
-        <div style={{ padding: "11px 13px 12px" }}>
+        <div style={{ padding: "var(--space-12) var(--space-12) var(--space-12)" }}>
           <button
             type="button"
             aria-expanded={expanded}
@@ -2103,7 +2103,7 @@ function CompactionMessageView({ message }: { message: CustomMessage }) {
             style={{
               display: "flex",
               alignItems: "flex-start",
-              gap: 8,
+              gap: "var(--space-8)",
               width: "100%",
               padding: 0,
               border: "none",
@@ -2114,7 +2114,7 @@ function CompactionMessageView({ message }: { message: CustomMessage }) {
               textAlign: "left",
             }}
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 4, color: "var(--text-muted)", transform: expanded ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: "var(--space-4)", color: "var(--text-muted)", transform: expanded ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>
               <polyline points="4 2.5 7.5 6 4 9.5" />
             </svg>
             <span style={{ minWidth: 0 }}>
@@ -2122,12 +2122,12 @@ function CompactionMessageView({ message }: { message: CustomMessage }) {
                 {t("i18n.conversationCompacted")}
               </span>
               {typeof tokensBefore === "number" && Number.isFinite(tokensBefore) && (
-                <span style={{ display: "block", marginTop: 3, color: "var(--text-muted)", fontSize: "calc(13px + var(--chat-font-size-offset, 0px))", lineHeight: 1.5 }}>
+                <span style={{ display: "block", marginTop: "var(--space-4)", color: "var(--text-muted)", fontSize: "calc(13px + var(--chat-font-size-offset, 0px))", lineHeight: 1.5 }}>
                   {t("i18n.compactedFromTokens", { tokens: tokensBefore.toLocaleString() })}
                 </span>
               )}
               {costNotice && (
-                <span style={{ display: "block", marginTop: 2, color: TRANSCRIPT_NOTICE_WARNING_COLOR, fontSize: "calc(12px + var(--chat-font-size-offset, 0px))", lineHeight: 1.5 }}>
+                <span style={{ display: "block", marginTop: "var(--space-4)", color: TRANSCRIPT_NOTICE_WARNING_COLOR, fontSize: "calc(12px + var(--chat-font-size-offset, 0px))", lineHeight: 1.5 }}>
                   {transcriptNoticeText(t, costNotice)}
                 </span>
               )}
@@ -2145,7 +2145,7 @@ export function CompactionSummaryDetails({ summary }: { summary: string }) {
   const parsedSummary = useMemo(() => parseCompactionSummary(summary), [summary]);
 
   return (
-    <div style={{ marginTop: 10 }}>
+    <div style={{ marginTop: "var(--space-12)" }}>
       {parsedSummary.body ? (
         <MarkdownBody className="markdown-compaction-message">{parsedSummary.body}</MarkdownBody>
       ) : (
@@ -2208,7 +2208,7 @@ function CustomMessageView({ message, cwd, onOpenFile }: { message: CustomMessag
 
   return (
     <div
-      style={{ marginBottom: 16 }}
+      style={{ marginBottom: "var(--space-16)" }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -2224,8 +2224,8 @@ function CustomMessageView({ message, cwd, onOpenFile }: { message: CustomMessag
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 8,
-            padding: "7px 10px",
+            gap: "var(--space-8)",
+            padding: "var(--space-8) var(--space-8)",
             borderBottom: contentExpanded ? "1px solid var(--border)" : "none",
             background: "var(--bg-panel)",
             color: "var(--text-muted)",
@@ -2240,7 +2240,7 @@ function CustomMessageView({ message, cwd, onOpenFile }: { message: CustomMessag
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 8,
+              gap: "var(--space-8)",
               minWidth: 0,
               flex: 1,
               padding: 0,
@@ -2268,9 +2268,9 @@ function CustomMessageView({ message, cwd, onOpenFile }: { message: CustomMessag
 
         {contentExpanded && (
           <>
-            <div style={{ padding: "6px 9px" }}>
+            <div style={{ padding: "var(--space-4) var(--space-8)" }}>
               {images.length > 0 && (
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: text ? 8 : 0 }}>
+                <div style={{ display: "flex", gap: "var(--space-8)", flexWrap: "wrap", marginBottom: text ? "var(--space-8)" : 0 }}>
                   {images.map((img, i) => {
                     const src = imageSrc(img);
                     if (!src) return null;
@@ -2294,7 +2294,7 @@ function CustomMessageView({ message, cwd, onOpenFile }: { message: CustomMessag
               <pre
                 style={{
                   margin: 0,
-                  padding: "9px 10px",
+                  padding: "var(--space-8) var(--space-8)",
                   borderTop: "1px solid var(--border)",
                   background: "var(--bg)",
                   color: "var(--text-muted)",
@@ -2315,7 +2315,7 @@ function CustomMessageView({ message, cwd, onOpenFile }: { message: CustomMessag
       </div>
 
       {/* The row under an assistant reply: Copy on hover, the time at the end. */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-8)", marginTop: "var(--space-4)" }}>
         {copyTarget && <MessageCopyButton text={copyTarget} visible={hovered} />}
         {hasDetails && contentExpanded && (
           <button
@@ -2374,7 +2374,7 @@ function getWrittenFileText(block: ToolCallContent): string | null {
 }
 
 const TOOL_FIELD_LABEL: CSSProperties = {
-  padding: "4px 12px 4px 0",
+  padding: "var(--space-4) var(--space-12) var(--space-4) 0",
   color: "var(--text-dim)",
   fontSize: "calc(11px + var(--chat-font-size-offset, 0px))",
   whiteSpace: "nowrap",
@@ -2382,7 +2382,7 @@ const TOOL_FIELD_LABEL: CSSProperties = {
 };
 
 const TOOL_FIELD_VALUE: CSSProperties = {
-  padding: "4px 0",
+  padding: "var(--space-4) 0",
   color: "var(--text-muted)",
   fontSize: "calc(12px + var(--chat-font-size-offset, 0px))",
   fontFamily: "var(--font-mono)",
@@ -2392,7 +2392,7 @@ const TOOL_FIELD_VALUE: CSSProperties = {
 // A value with newlines of its own keeps them, scrolled in place.
 const TOOL_FIELD_BLOCK: CSSProperties = {
   margin: 0,
-  padding: "8px 10px",
+  padding: "var(--space-8) var(--space-8)",
   maxHeight: 260,
   overflow: "auto",
   border: "1px solid var(--border)",
@@ -2569,8 +2569,8 @@ function BashExecutionView({ message, sessionId }: { message: BashExecutionMessa
         display: "flex",
         flexWrap: "wrap",
         alignItems: "baseline",
-        gap: "2px 10px",
-        padding: "5px 10px",
+        gap: "var(--space-4) var(--space-12)",
+        padding: "var(--space-4) var(--space-8)",
         fontSize: 11,
         color: "var(--text-dim)",
         borderTop: `1px solid ${isError ? "color-mix(in srgb, var(--danger) 30%, transparent)" : "color-mix(in srgb, var(--success) 15%, transparent)"}`,
@@ -2598,7 +2598,7 @@ function BashExecutionView({ message, sessionId }: { message: BashExecutionMessa
   // No top margin: transcript rows keep their margins inside (useSkipOffscreenRows),
   // so the row above already ends in its gap.
   return (
-    <div style={{ marginBottom: 6 }}>
+    <div style={{ marginBottom: "var(--space-8)" }}>
       <ToolCallBlock block={block} result={result} resultFooter={fullOutputFooter} />
     </div>
   );

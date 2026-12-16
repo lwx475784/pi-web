@@ -25,6 +25,16 @@ export const WEB_CARD_THEME_VARIABLES = [
   "--danger",
   "--font-ui",
   "--font-mono",
+  "--space-4",
+  "--space-8",
+  "--space-12",
+  "--space-16",
+  "--space-20",
+  "--space-24",
+  "--space-32",
+  "--space-40",
+  "--space-48",
+  "--space-64",
 ] as const;
 
 /** A card's answer is JSON no longer than this; a bigger one is dropped. */
@@ -199,9 +209,12 @@ const SHELL_SCRIPT = `
 `;
 
 const SHELL_STYLE = `
+/* The app's spacing scale (ADR 0012), defined here too so the shell lays
+   out before the page's theme arrives. */
+:root { --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-20: 20px; --space-24: 24px; --space-32: 32px; --space-40: 40px; --space-48: 48px; --space-64: 64px; }
 html, body { margin: 0; padding: 0; background: transparent; }
 body { color: var(--text); font-family: var(--font-ui, system-ui, sans-serif); font-size: 13px; line-height: 1.5; }
-#card { padding: 8px 10px; }
+#card { padding: var(--space-8) var(--space-8); }
 html.fill, html.fill body { height: 100%; }
 html.fill #card { box-sizing: border-box; min-height: 100%; }
 `;

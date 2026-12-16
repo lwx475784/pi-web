@@ -39,3 +39,7 @@ _Avoid_: usage stats, 计数器, 命中率
 **Haptic Charge-and-Release**:
 The tactile pattern of a press-and-hold control: the hold ramps vibration strength toward the action's threshold (the charge), and completing or tapping the control answers with a distinct confirm pulse (the release confirm). A cancelled hold answers with nothing.
 _Avoid_: Haptic buzz, rumble feedback
+
+**Spacing Scale (间距刻度)**:
+The `--space-N` custom properties in `app/globals.css`: every `padding`, `margin` and `gap` value in the product, each a multiple of 4 px and named by its pixel value, assigned by Gestalt proximity so that inside a group is always tighter than between groups (ADR 0012). A raw px in a spacing declaration is a review comment unless it sits in one of the commented exception categories (optical 1 px, hit-geometry negatives, device metrics, em prose rhythm).
+_Avoid_: ad-hoc spacing, hand-tuned gaps, 魔法数字

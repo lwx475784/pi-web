@@ -82,10 +82,10 @@ test("the brand is a button named for what its click shows, with the brand's tex
 
 test("the brand's text sits in the chevron column and is never cut", async () => {
   const brand = rule(".sidebar-brand");
-  // Its text in the chevron column: the tree's 6px inset and a toggle's 5px.
-  const [marginLeft] = brand.match(/margin: 0 0 0 (\d+)px;/).slice(1).map(Number);
-  const [paddingLeft] = brand.match(/padding: \d+px (\d+)px;/).slice(1).map(Number);
-  assert.equal(marginLeft + paddingLeft, 6 + 5);
+  // Its text in the chevron column: the tree's 8px inset and a toggle's 4px.
+  const [marginLeft] = brand.match(/margin: 0 0 0 var\(--space-(\d+)\);/).slice(1).map(Number);
+  const [paddingLeft] = brand.match(/padding: var\(--space-\d+\) var\(--space-(\d+)\);/).slice(1).map(Number);
+  assert.equal(marginLeft + paddingLeft, 8 + 4);
 
   // At the sidebar's minimum (its line off), beside New's +, the search and
   // Sort by date (36px cells each), "Pi Web" fits in its 15px code type

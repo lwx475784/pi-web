@@ -123,7 +123,7 @@ function LongLivedUiLines({ feed, requestId, request }: { feed: LongLivedUiFeed;
           flex: 1,
           minHeight: 0,
           margin: 0,
-          padding: "12px 14px",
+          padding: "var(--space-12) var(--space-12)",
           overflow: "auto",
           color: "var(--text)",
           fontFamily: "var(--font-mono)",

@@ -267,7 +267,7 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
   const cacheMissText = cacheMisses && !(expanded || reveal) ? cacheMissSummaryText(t, cacheMisses) : undefined;
 
   return (
-    <div style={{ marginBottom: 14 }}>
+    <div style={{ marginBottom: "var(--space-16)" }}>
       <button
         type="button"
         aria-expanded={expanded || reveal}
@@ -276,11 +276,11 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 8,
+          gap: "var(--space-8)",
           width: "auto",
           maxWidth: "100%",
           minHeight: 24,
-          padding: "2px 0",
+          padding: "var(--space-4) 0",
           border: "none",
           background: "transparent",
           color: "var(--text-muted)",
@@ -299,7 +299,7 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
         </span>
       </button>
       {(expanded || reveal) && (
-        <div style={{ marginTop: 8 }}>
+        <div style={{ marginTop: "var(--space-8)" }}>
           {children}
         </div>
       )}
@@ -1588,7 +1588,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               // TUI previews a command: the box keeps the bottom rows, a long line's end.
               <div
                 aria-live="off"
-                className="rounded-md border border-border px-2.5 py-1.5 font-mono text-[12px] leading-[1.45] text-text-muted"
+                className="rounded-md border border-border px-2 py-1 font-mono text-[12px] leading-[1.45] text-text-muted"
                 style={{ marginTop: -2, background: "var(--tool-bg)" }}
               >
                 <pre
@@ -1644,7 +1644,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               right: `calc(${isMobile ? 0 : CHAT_MINIMAP_WIDTH}px + var(--chat-scrollbar, 0px))`,
               display: "flex",
               justifyContent: "center",
-              paddingBottom: 10,
+              paddingBottom: "var(--space-8)",
               pointerEvents: "none",
               zIndex: 20,
             }}
@@ -1668,7 +1668,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             .new-session-context in app/globals.css; the side padding and
             width are inline here). */}
         {isEmptyNew && (
-          <div className="new-session-hero" style={{ paddingLeft: 16, paddingRight: isMobile ? 16 : 52 }}>
+          <div className="new-session-hero" style={{ paddingLeft: "var(--space-16)", paddingRight: isMobile ? 16 : 52 }}>
             <div className="new-session-hero-inner" style={{ maxWidth: "var(--chat-content-max-width, 820px)" }}>
               <div className="new-session-brand">
                 <Image src="/icons/icon-192.png" width={40} height={40} alt="" priority className="new-session-logo" />
@@ -1772,7 +1772,7 @@ function NoticeShelf({ notices, floating = false, onPauseChange }: { notices: No
           overflowY: "auto",
           overscrollBehavior: "contain",
           scrollbarWidth: "thin",
-          padding: "4px 12px 24px",
+          padding: "var(--space-4) var(--space-12) var(--space-24)",
           marginTop: -4,
           marginLeft: -12,
           marginRight: -12,
@@ -1803,7 +1803,7 @@ function NoticeShelf({ notices, floating = false, onPauseChange }: { notices: No
               display: "flex",
               // Top-align children so the type dot sits by the first line on multi-line toasts
               alignItems: "flex-start",
-              gap: 10,
+              gap: "var(--space-12)",
               minHeight: NOTICE_MIN_HEIGHT_PX,
               height: "auto",
               // 整体高度上限：超出后由文本区内部滚动承担（见下方 span 的 overflowY），
@@ -1812,7 +1812,7 @@ function NoticeShelf({ notices, floating = false, onPauseChange }: { notices: No
               // The floating wrapper is pointerEvents:"none" (click-through by design),
               // so the toast itself must opt back into interactivity or hover events never reach it
               pointerEvents: "auto",
-              marginBottom: index === notices.length - 1 ? 0 : 6,
+              marginBottom: index === notices.length - 1 ? 0 : "var(--space-8)",
               // Each card keeps its height; the shelf scrolls instead of squeezing them
               flexShrink: 0,
               overflow: "hidden",
@@ -1834,7 +1834,7 @@ function NoticeShelf({ notices, floating = false, onPauseChange }: { notices: No
               animation: notice.exiting
                 ? "notice-shelf-out 0.18s ease-in forwards"
                 : "notice-shelf-in 0.18s ease-out backwards",
-              padding: "0 12px",
+              padding: "0 var(--space-12)",
             }}
           >
             <span
@@ -2023,7 +2023,7 @@ function ExtensionDialog({
         display: "flex",
         alignItems: collapsed ? "flex-start" : "center",
         justifyContent: "center",
-        padding: 20,
+        padding: "var(--space-20)",
         pointerEvents: "none",
       }}
     >
@@ -2036,10 +2036,10 @@ function ExtensionDialog({
             pointerEvents: "auto",
             display: "flex",
             alignItems: "center",
-            gap: 10,
+            gap: "var(--space-12)",
             maxWidth: "min(560px, 100%)",
             width: "100%",
-            padding: "10px 12px",
+            padding: "var(--space-8) var(--space-12)",
             border: "1px solid var(--border)",
             borderRadius: 8,
             background: "var(--bg)",
@@ -2087,12 +2087,12 @@ function ExtensionDialog({
           overflow: "hidden",
         }}
       >
-        <div style={{ flexShrink: 1, minHeight: 0, display: "flex", alignItems: "flex-start", gap: 8, padding: "12px 14px", borderBottom: "1px solid var(--border)", maxHeight: "50vh", overflowY: "auto" }}>
+        <div style={{ flexShrink: 1, minHeight: 0, display: "flex", alignItems: "flex-start", gap: "var(--space-8)", padding: "var(--space-12) var(--space-12)", borderBottom: "1px solid var(--border)", maxHeight: "50vh", overflowY: "auto" }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             {/* Pi's TUI shows the title verbatim, newlines included; select/input have no
                 separate message field, so extensions put multi-line text here. */}
             <div style={{ color: "var(--text)", fontSize: 14, fontWeight: 650, lineHeight: 1.45, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{stripAnsi(request.title)}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 3, color: "var(--text-dim)", fontSize: 11, fontFamily: "var(--font-mono)" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-8)", marginTop: "var(--space-4)", color: "var(--text-dim)", fontSize: 11, fontFamily: "var(--font-mono)" }}>
               <span>{t("chat.extensionRequest")}</span>
               <ExtensionWaitingCount count={waitingCount} />
               {countdown}
@@ -2146,7 +2146,7 @@ function ExtensionDialog({
         <div
           ref={bodyRef}
           style={{
-            padding: 14,
+            padding: "var(--space-12)",
             flex: "1 1 auto", minHeight: 0, overflowY: "auto",
           }}
         >
@@ -2167,7 +2167,7 @@ function ExtensionDialog({
                 buttons[next].focus({ preventScroll: true });
                 buttons[next].scrollIntoView({ block: "nearest" });
               }}
-              style={{ display: "grid", gap: 8 }}
+              style={{ display: "grid", gap: "var(--space-8)" }}
             >
               {request.options.map((option, index) => (
                 <div
@@ -2185,7 +2185,7 @@ function ExtensionDialog({
                   }}
                   style={{
                     width: "100%",
-                    padding: "9px 10px",
+                    padding: "var(--space-8) var(--space-8)",
                     borderRadius: 7,
                     border: "1px solid var(--border)",
                     background: "var(--bg-panel)",
@@ -2218,7 +2218,7 @@ function ExtensionDialog({
               }}
               style={{
                 width: "100%",
-                padding: "9px 10px",
+                padding: "var(--space-8) var(--space-8)",
                 borderRadius: 7,
                 border: "1px solid var(--border)",
                 background: "var(--bg-panel)",
@@ -2239,7 +2239,7 @@ function ExtensionDialog({
               style={{
                 width: "100%",
                 minHeight: 220,
-                padding: 10,
+                padding: "var(--space-8)",
                 borderRadius: 7,
                 border: "1px solid var(--border)",
                 background: "var(--bg-panel)",
@@ -2254,12 +2254,12 @@ function ExtensionDialog({
           )}
         </div>
 
-        <div style={{ flexShrink: 0, display: "flex", justifyContent: "flex-end", gap: 8, padding: "10px 14px", borderTop: "1px solid var(--border)", background: "var(--bg-panel)" }}>
+        <div style={{ flexShrink: 0, display: "flex", justifyContent: "flex-end", gap: "var(--space-8)", padding: "var(--space-8) var(--space-12)", borderTop: "1px solid var(--border)", background: "var(--bg-panel)" }}>
           <button
             autoFocus={request.method === "confirm" || (request.method === "select" && request.options.length === 0)}
             onClick={() => onRespond(request, { cancelled: true })}
             style={{
-              padding: "6px 10px",
+              padding: "var(--space-4) var(--space-8)",
               borderRadius: 6,
               border: "1px solid var(--border)",
               background: "var(--bg)",
@@ -2273,7 +2273,7 @@ function ExtensionDialog({
             <button
               onClick={submitValue}
               style={{
-                padding: "6px 10px",
+                padding: "var(--space-4) var(--space-8)",
                 borderRadius: 6,
                 border: "1px solid var(--accent)",
                 background: "var(--accent)",
@@ -2287,7 +2287,7 @@ function ExtensionDialog({
             <button
               onClick={submitValue}
               style={{
-                padding: "6px 10px",
+                padding: "var(--space-4) var(--space-8)",
                 borderRadius: 6,
                 border: "1px solid var(--accent)",
                 background: "var(--accent)",
@@ -2380,7 +2380,7 @@ export function ExtensionCustomPanel({
         display: "flex",
         alignItems: collapsed ? "flex-start" : "center",
         justifyContent: "center",
-        padding: 20,
+        padding: "var(--space-20)",
         pointerEvents: "none",
       }}
     >
@@ -2393,10 +2393,10 @@ export function ExtensionCustomPanel({
             pointerEvents: "auto",
             display: "flex",
             alignItems: "center",
-            gap: 10,
+            gap: "var(--space-12)",
             maxWidth: "min(920px, 100%)",
             width: "100%",
-            padding: "10px 12px",
+            padding: "var(--space-8) var(--space-12)",
             border: "1px solid var(--border)",
             borderRadius: 8,
             background: "var(--bg)",
@@ -2472,9 +2472,9 @@ export function ExtensionCustomPanel({
         }}
       >
         {!card && <CustomUiKeyInput ref={inputRef} onData={sendTyped} />}
-        <div style={{ flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 12px", borderBottom: "1px solid var(--border)" }}>
+        <div style={{ flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-12)", padding: "var(--space-8) var(--space-12)", borderBottom: "1px solid var(--border)" }}>
            <div style={{ color: "var(--text)", fontSize: 13, fontWeight: 650 }}>{t("chat.extensionPanel")}</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
             <ExtensionWaitingCount count={waitingCount} />
             {request.html && (
               <button
@@ -2536,7 +2536,7 @@ export function ExtensionCustomPanel({
                 inputRef.current?.focus();
               }}
               style={{
-                padding: "5px 9px",
+                padding: "var(--space-4) var(--space-8)",
                 borderRadius: 6,
                 border: "1px solid var(--border)",
                 background: "var(--bg-panel)",
@@ -2571,7 +2571,7 @@ export function ExtensionCustomPanel({
           <pre
             style={{
               margin: 0,
-              padding: 14,
+              padding: "var(--space-12)",
               minHeight: 0,
               overflow: "auto",
               background: "var(--bg-panel)",

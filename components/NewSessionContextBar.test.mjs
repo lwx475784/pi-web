@@ -97,14 +97,14 @@ test("client code stays parseable by Safari 16.2 and its CSS flat", () => {
   assert.doesNotMatch(rules.replace(/@media[^{]*\{/g, ""), /\{[^}]*\{|&/, "no nested rules");
   // The link's box: padding offset by equal negative margins, so hover and
   // focus never move the line.
-  const update = header.match(/\.new-session-update \{[^}]*\smargin: -(\d+)px -(\d+)px;\s*padding: (\d+)px (\d+)px;/);
+  const update = header.match(/\.new-session-update \{[^}]*\smargin: -(\d+)px -(\d+)px;\s*padding: var\(--space-(\d+)\) var\(--space-(\d+)\);/);
   assert.ok(update);
   assert.deepEqual([update[1], update[2]], [update[3], update[4]]);
   // The bar is pulled left by the project button's own padding, so its
   // folder icon stands on the logo's and the composer card's edge.
-  const row = header.match(/\.new-session-context \{[^}]*\smargin: 0 0 \d+px -(\d+)px;/);
+  const row = header.match(/\.new-session-context \{[^}]*\smargin: 0 0 var\(--space-\d+\) -(\d+)px;/);
   assert.ok(row);
-  const button = rules.match(/\.project-picker\.is-inline \.project-picker-button \{[^}]*\spadding: 0 (\d+)px;/);
+  const button = rules.match(/\.project-picker\.is-inline \.project-picker-button \{[^}]*\spadding: 0 var\(--space-(\d+)\);/);
   assert.ok(button);
   assert.equal(row[1], button[1]);
   // The inline boxes never take a share of the row (60% of a lone project

@@ -30,7 +30,7 @@
   width: 100%;
   min-height: 38px;
   align-items: center;
-  padding: 8px 12px;
+  padding: var(--space-8) var(--space-12);
   border: none;
   border-bottom: 1px solid var(--border);
   background: transparent;
@@ -55,17 +55,17 @@
   overflow-wrap: anywhere;
 }
 .tool-definition-scroll {
-  padding: 14px 16px 20px;
+  padding: var(--space-12) var(--space-16) var(--space-20);
 }
 .tool-definition-section + .tool-definition-section {
-  margin-top: 18px;
+  margin-top: var(--space-20);
 }
 .tool-definition-section-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 7px;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
   color: var(--text-dim);
   font-size: 11px;
   font-weight: 600;
@@ -87,8 +87,8 @@
 .tool-definition-field {
   display: grid;
   grid-template-columns: minmax(88px, 0.75fr) minmax(0, 1.5fr);
-  gap: 12px;
-  padding: 9px 0;
+  gap: var(--space-12);
+  padding: var(--space-8) 0;
   border-bottom: 1px solid var(--border);
   font-size: 11px;
   line-height: 1.45;
@@ -97,7 +97,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-4);
   color: var(--text);
 }
 .tool-definition-field-name code {
@@ -117,30 +117,30 @@
 }
 .tool-definition-type {
   display: block;
-  margin-bottom: 3px;
+  margin-bottom: var(--space-4);
   color: var(--text);
 }
 .tool-definition-meta {
-  margin-top: 4px;
+  margin-top: var(--space-4);
   color: var(--text-dim);
 }
 .tool-definition-meta code {
   color: var(--text-muted);
 }
 .tool-definition-no-parameters {
-  padding: 2px 0 10px;
+  padding: var(--space-4) 0 var(--space-8);
   color: var(--text-dim);
   font-size: 11px;
 }
 .tool-definition-guidelines {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--space-16);
   color: var(--text-muted);
   font-size: 11px;
   line-height: 1.5;
 }
 .tool-definitions-empty {
-  padding: 14px 12px;
+  padding: var(--space-12) var(--space-12);
   color: var(--text-muted);
   font-size: 12px;
   font-style: italic;
@@ -151,14 +151,14 @@
     grid-template-columns: 112px minmax(0, 1fr);
   }
   .tool-definitions-item {
-    padding: 8px 10px;
+    padding: var(--space-8) var(--space-8);
   }
   .tool-definition-scroll {
-    padding: 12px;
+    padding: var(--space-12);
   }
   .tool-definition-field {
     grid-template-columns: minmax(74px, 0.7fr) minmax(0, 1.3fr);
-    gap: 9px;
+    gap: var(--space-8);
   }
 }
 
@@ -175,7 +175,7 @@
   min-height: 0;
   flex: 1;
   overflow: auto;
-  padding: 12px 16px;
+  padding: var(--space-12) var(--space-16);
 }
 .system-prompt-text {
   color: var(--text-muted);
@@ -186,7 +186,7 @@
   white-space: pre-wrap;
 }
 .system-prompt-empty {
-  padding: 10px 0;
+  padding: var(--space-8) 0;
   color: var(--text-muted);
   font-size: 12px;
   font-style: italic;

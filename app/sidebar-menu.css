@@ -19,7 +19,7 @@
   max-height: min(calc(var(--app-viewport-height, 100dvh) - 16px), 480px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px;
+  padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--bg);
@@ -36,10 +36,10 @@
 .sidebar-menu-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   width: 100%;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--space-8);
   box-sizing: border-box;
   border: 0;
   border-radius: 5px;
@@ -121,12 +121,12 @@
 
 .sidebar-menu-separator {
   height: 1px;
-  margin: 4px 2px;
+  margin: var(--space-4) var(--space-4);
   background: var(--border);
 }
 
 .sidebar-menu-header {
-  padding: 6px 8px 4px;
+  padding: var(--space-4) var(--space-8) var(--space-4);
   overflow: hidden;
   color: var(--text-dim);
   font-size: 11px;
@@ -138,7 +138,7 @@
 .sidebar-menu-row {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-4);
 }
 
 .sidebar-menu-row > .sidebar-menu-item {
@@ -189,8 +189,8 @@
   position: sticky;
   top: -4px;
   z-index: 1;
-  margin: -4px -4px 4px;
-  padding: 4px;
+  margin: -4px -4px var(--space-4);
+  padding: var(--space-4);
   border-bottom: 1px solid var(--border);
   background: var(--bg);
 }
@@ -199,7 +199,7 @@
   display: block;
   width: 100%;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--space-8);
   box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 5px;
@@ -217,7 +217,7 @@
 }
 
 .sidebar-menu-empty {
-  padding: 6px 8px;
+  padding: var(--space-4) var(--space-8);
   color: var(--text-dim);
   font-size: 12px;
 }
@@ -241,9 +241,9 @@
 }
 
 .sidebar-menu.is-classic .sidebar-menu-item {
-  gap: 7px;
+  gap: var(--space-8);
   height: auto;
-  padding: 8px 10px;
+  padding: var(--space-8) var(--space-8);
   border-radius: 0;
   color: var(--text-muted);
   font-size: 11px;
@@ -294,47 +294,47 @@
 .sidebar-menu.is-classic .sidebar-menu-secondary {
   width: 34px;
   height: 28px;
-  margin-right: 4px;
+  margin-right: var(--space-4);
 }
 
 .sidebar-menu.is-classic .sidebar-menu-filter {
   top: 0;
   margin: 0;
-  padding: 6px 8px;
+  padding: var(--space-4) var(--space-8);
 }
 
 .sidebar-menu.is-classic .sidebar-menu-filter-input {
   height: auto;
-  padding: 5px 8px;
+  padding: var(--space-4) var(--space-8);
   font-family: var(--font-mono);
   font-size: 11px;
 }
 
 .sidebar-menu.is-classic .sidebar-menu-empty {
-  padding: 8px 10px;
+  padding: var(--space-8) var(--space-8);
   font-size: 11px;
 }
 
 /* "New worktree…" under the list, and what went wrong. */
 .sidebar-menu.is-classic .sidebar-worktree-form {
-  padding: 6px 8px;
+  padding: var(--space-4) var(--space-8);
 }
 
 .sidebar-menu.is-classic .sidebar-worktree-input {
   height: auto;
-  padding: 5px 8px;
+  padding: var(--space-4) var(--space-8);
   font-size: 11px;
 }
 
 .sidebar-menu.is-classic .sidebar-worktree-form-buttons {
-  gap: 5px;
-  margin-top: 5px;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 
 .sidebar-menu.is-classic .sidebar-worktree-create,
 .sidebar-menu.is-classic .sidebar-worktree-cancel {
   height: auto;
-  padding: 4px 0;
+  padding: var(--space-4) 0;
   border-radius: 5px;
   font-size: 11px;
 }
@@ -344,20 +344,20 @@
 }
 
 .sidebar-menu.is-classic .sidebar-worktree-error {
-  margin-top: 5px;
+  margin-top: var(--space-4);
 }
 
 .sidebar-menu.is-classic > .sidebar-worktree-error {
   margin: 0;
-  padding: 5px 10px 8px;
+  padding: var(--space-4) var(--space-8) var(--space-8);
 }
 
 /* A dirty checkout's question in its own row. */
 .sidebar-worktree-confirm {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-8);
   border-bottom: 1px solid var(--border);
   background: rgba(239, 68, 68, 0.06);
 }
@@ -376,7 +376,7 @@
 .sidebar-worktree-confirm .sidebar-worktree-cancel {
   flex: none;
   height: auto;
-  padding: 3px 9px;
+  padding: var(--space-4) var(--space-8);
   border-radius: 5px;
   font-size: 11px;
 }
@@ -427,7 +427,7 @@
   max-height: calc(var(--app-viewport-height, 100dvh) - 48px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 0 max(8px, env(safe-area-inset-bottom));
+  padding: var(--space-4) 0 max(var(--space-8), env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   border-radius: 12px 12px 0 0;
   background: var(--bg);
@@ -443,7 +443,7 @@
 
 /* The keyboard covers the home indicator, so the sheet drops that inset meanwhile. */
 html[data-keyboard-open] .sidebar-sheet {
-  padding-bottom: 8px;
+  padding-bottom: var(--space-8);
 }
 
 @keyframes sidebar-sheet-fade {
@@ -467,7 +467,7 @@ html[data-keyboard-open] .sidebar-sheet {
 }
 
 .sidebar-sheet-title {
-  padding: 10px 16px 9px;
+  padding: var(--space-8) var(--space-16) var(--space-8);
   overflow: hidden;
   border-bottom: 1px solid var(--border);
   color: var(--text-dim);
@@ -477,13 +477,13 @@ html[data-keyboard-open] .sidebar-sheet {
 }
 
 .sidebar-sheet-body {
-  padding: 4px 0;
+  padding: var(--space-4) 0;
 }
 
 .sidebar-sheet .sidebar-menu-item {
-  gap: 12px;
+  gap: var(--space-12);
   height: 48px;
-  padding: 0 16px;
+  padding: 0 var(--space-16);
   border-radius: 0;
   font-size: 15px;
 }
@@ -501,11 +501,11 @@ html[data-keyboard-open] .sidebar-sheet {
 }
 
 .sidebar-sheet .sidebar-menu-separator {
-  margin: 4px 0;
+  margin: var(--space-4) 0;
 }
 
 .sidebar-sheet .sidebar-menu-header {
-  padding: 8px 16px 4px;
+  padding: var(--space-8) var(--space-16) var(--space-4);
   font-size: 12px;
 }
 
@@ -516,8 +516,8 @@ html[data-keyboard-open] .sidebar-sheet {
 }
 
 .sidebar-sheet .sidebar-menu-filter {
-  margin: -4px 0 4px;
-  padding: 8px 16px;
+  margin: -4px 0 var(--space-4);
+  padding: var(--space-8) var(--space-16);
 }
 
 .sidebar-sheet .sidebar-menu-filter-input {
@@ -526,7 +526,7 @@ html[data-keyboard-open] .sidebar-sheet {
 }
 
 .sidebar-sheet .sidebar-menu-empty {
-  padding: 12px 16px;
+  padding: var(--space-12) var(--space-16);
   font-size: 15px;
 }
 
@@ -536,7 +536,7 @@ html[data-keyboard-open] .sidebar-sheet {
   justify-content: center;
   width: 100%;
   height: 48px;
-  padding: 0 16px;
+  padding: 0 var(--space-16);
   border: 0;
   border-top: 1px solid var(--border);
   background: transparent;
@@ -568,9 +568,9 @@ html[data-keyboard-open] .sidebar-sheet {
 .sidebar-toast {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-4);
   height: 36px;
-  padding: 0 4px 0 12px;
+  padding: 0 var(--space-4) 0 var(--space-12);
   box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -626,7 +626,7 @@ html[data-keyboard-open] .sidebar-sheet {
 .sidebar-toast-action {
   flex: none;
   height: 26px;
-  padding: 0 7px;
+  padding: 0 var(--space-8);
   border: 0;
   border-radius: 5px;
   background: transparent;
@@ -710,14 +710,14 @@ html[data-keyboard-open] .sidebar-sheet {
 /* A worktree menu's "New worktree…" form (a custom menu body; components/WorktreeCreateForm.tsx),
    and its removal body. */
 .sidebar-worktree-form {
-  padding: 2px 4px 4px;
+  padding: var(--space-4) var(--space-4) var(--space-4);
 }
 
 .sidebar-worktree-input {
   display: block;
   width: 100%;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--space-8);
   box-sizing: border-box;
   border: 1px solid var(--accent);
   border-radius: 5px;
@@ -733,8 +733,8 @@ html[data-keyboard-open] .sidebar-sheet {
 
 .sidebar-worktree-form-buttons {
   display: flex;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
 }
 
 .sidebar-worktree-create,
@@ -785,14 +785,14 @@ html[data-keyboard-open] .sidebar-sheet {
 
 /* A worktree menu's removal body (components/ProjectWorktreePicker.tsx): what Force would do. */
 .sidebar-worktree-message {
-  padding: 2px 4px 0;
+  padding: var(--space-4) var(--space-4) 0;
   color: var(--text);
   font-size: 12px;
   line-height: 1.4;
 }
 
 .sidebar-worktree-error {
-  margin-top: 6px;
+  margin-top: var(--space-8);
   color: var(--danger);
   font-size: 11px;
   line-height: 1.35;
@@ -800,7 +800,7 @@ html[data-keyboard-open] .sidebar-sheet {
 }
 
 .sidebar-sheet .sidebar-worktree-form {
-  padding: 10px 16px 4px;
+  padding: var(--space-8) var(--space-16) var(--space-4);
 }
 
 .sidebar-sheet .sidebar-worktree-input,
@@ -814,17 +814,17 @@ html[data-keyboard-open] .sidebar-sheet {
 /* A project menu's "Delete all sessions" question (a custom menu body;
    components/SessionSidebar.tsx): what goes, then Delete and Cancel. */
 .sidebar-menu-question {
-  padding: 2px 4px 4px;
+  padding: var(--space-4) var(--space-4) var(--space-4);
 }
 
 .sidebar-menu-question .sidebar-menu-header {
-  padding-left: 4px;
-  padding-right: 4px;
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
 }
 
 .sidebar-menu-question-text {
   margin: 0;
-  padding: 2px 4px 0;
+  padding: var(--space-4) var(--space-4) 0;
   color: var(--text);
   font-size: 12px;
   line-height: 1.4;
@@ -832,8 +832,8 @@ html[data-keyboard-open] .sidebar-sheet {
 
 .sidebar-menu-question-buttons {
   display: flex;
-  gap: 6px;
-  margin-top: 8px;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
 }
 
 .sidebar-menu-question-confirm,
@@ -874,7 +874,7 @@ html[data-keyboard-open] .sidebar-sheet {
 }
 
 .sidebar-sheet .sidebar-menu-question {
-  padding: 4px 16px 4px;
+  padding: var(--space-4) var(--space-16) var(--space-4);
 }
 
 .sidebar-sheet .sidebar-menu-question-text {

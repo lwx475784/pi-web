@@ -123,9 +123,9 @@ export function TabBar({ tabs, activeTabId, onSelectTab, onCloseTab, onReorderTa
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 6,
-              paddingLeft: 12,
-              paddingRight: 6,
+              gap: "var(--space-8)",
+              paddingLeft: "var(--space-12)",
+              paddingRight: "var(--space-4)",
               borderRight: "1px solid var(--border)",
               background: isActive ? "var(--bg)" : "var(--bg-panel)",
               cursor: "pointer",

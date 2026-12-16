@@ -735,8 +735,8 @@ export function VoiceConversationPanel({ callKey, sessionId, onEnsureSession, on
         title={t("voiceCall.expand")}
         style={{
           position: "fixed", right: 16, bottom: "calc(16px + env(safe-area-inset-bottom))", zIndex: 70,
-          display: "flex", alignItems: "center", gap: 8,
-          padding: "10px 14px", borderRadius: 999,
+          display: "flex", alignItems: "center", gap: "var(--space-8)",
+          padding: "var(--space-8) var(--space-12)", borderRadius: 999,
           background: "var(--bg-panel)", border: "1px solid var(--border)", color: "var(--text)",
           boxShadow: "0 6px 20px rgba(0,0,0,0.25)", cursor: "pointer", fontSize: 13,
         }}
@@ -761,7 +761,7 @@ export function VoiceConversationPanel({ callKey, sessionId, onEnsureSession, on
         width: "min(420px, calc(100vw - 32px))",
         background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 14,
         color: "var(--text)", boxShadow: "0 12px 40px rgba(0,0,0,0.35)",
-        display: "flex", flexDirection: "column", gap: 8, padding: 14,
+        display: "flex", flexDirection: "column", gap: "var(--space-8)", padding: "var(--space-12)",
       }}
     >
         {/* While the call is still being connected the panel has nothing in it but a
@@ -770,17 +770,17 @@ export function VoiceConversationPanel({ callKey, sessionId, onEnsureSession, on
             the socket, the microphone — and then fade out. `.voice-connect-motion` in
             globals.css carries the motion and the reduced-motion fallback. */}
         <div aria-hidden="true" className={`voice-connect-motion${status === "connecting" ? " is-connecting" : ""}`} />
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
           {statusDot}
           <strong style={{ fontSize: 14 }}>{t("voiceCall.title")}</strong>
-          <span style={{ fontSize: 12, color: "var(--text-muted)", marginLeft: "auto", marginRight: 4 }}>
+          <span style={{ fontSize: 12, color: "var(--text-muted)", marginLeft: "auto", marginRight: "var(--space-4)" }}>
             {statusText}
           </span>
           <button
             onClick={clearCall}
             aria-label={t("voiceCall.clear")}
             title={t("voiceCall.clear")}
-            style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 4, borderRadius: 6, display: "flex" }}
+            style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: "var(--space-4)", borderRadius: 6, display: "flex" }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
@@ -790,21 +790,21 @@ export function VoiceConversationPanel({ callKey, sessionId, onEnsureSession, on
             onClick={() => setCollapsed(true)}
             aria-label={t("voiceCall.collapse")}
             title={t("voiceCall.collapse")}
-            style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 4, borderRadius: 6, display: "flex" }}
+            style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: "var(--space-4)", borderRadius: 6, display: "flex" }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="6 9 12 15 18 9" />
             </svg>
           </button>
         </div>
-        <div ref={listRef} style={{ maxHeight: "42vh", overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+        <div ref={listRef} style={{ maxHeight: "42vh", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
           {captions.map((c) => (
             <div
               key={c.id}
               style={{
                 alignSelf: c.who === "me" ? "flex-end" : "flex-start",
                 maxWidth: "85%",
-                padding: "6px 10px",
+                padding: "var(--space-4) var(--space-8)",
                 borderRadius: 10,
                 fontSize: 13,
                 lineHeight: 1.5,
@@ -816,21 +816,21 @@ export function VoiceConversationPanel({ callKey, sessionId, onEnsureSession, on
                 whiteSpace: "pre-wrap",
               }}
             >
-              {c.who === "pi" && <span style={{ fontSize: 11, marginRight: 6, color: "var(--text-dim)" }}>pi</span>}
+              {c.who === "pi" && <span style={{ fontSize: 11, marginRight: "var(--space-8)", color: "var(--text-dim)" }}>pi</span>}
               {c.text}
               {c.ignored && (
-                <span style={{ fontSize: 11, marginLeft: 6, color: "var(--text-dim)" }}>（{t("voiceCall.ignored")}）</span>
+                <span style={{ fontSize: 11, marginLeft: "var(--space-8)", color: "var(--text-dim)" }}>（{t("voiceCall.ignored")}）</span>
               )}
             </div>
           ))}
           {captions.length === 0 && status === "live" && (
-            <div style={{ fontSize: 12, color: "var(--text-dim)", padding: "6px 2px" }}>{t("chat.voiceListening")}</div>
+            <div style={{ fontSize: 12, color: "var(--text-dim)", padding: "var(--space-4) var(--space-4)" }}>{t("chat.voiceListening")}</div>
           )}
         </div>
         <button
           onClick={onClose}
           style={{
-            alignSelf: "center", padding: "8px 22px", borderRadius: 999, border: "none",
+            alignSelf: "center", padding: "var(--space-8) var(--space-20)", borderRadius: 999, border: "none",
             background: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)", fontSize: 13, fontWeight: 600, cursor: "pointer",
           }}
         >

@@ -205,7 +205,7 @@ function NewFolderRow({ directory, depth }: { directory: string; depth: number }
   const manage = useContext(FileManageContext);
   if (!manage || manage.creatingIn !== directory) return null;
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 4, paddingLeft: 8 + depth * 14, paddingRight: 8, height: "var(--row-height-compact)" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", paddingLeft: `calc(var(--space-8) + ${depth} * var(--space-12))`, paddingRight: "var(--space-8)", height: "var(--row-height-compact)" }}>
       <span style={{ width: 10, flexShrink: 0 }} />
       <span style={{ flexShrink: 0, display: "flex", alignItems: "center" }}><FolderIcon size={14} open={false} /></span>
       <InlineNameInput
@@ -549,9 +549,9 @@ export function TreeNode({
           position: "relative",
           display: "flex",
           alignItems: "center",
-          gap: 4,
-          paddingLeft: 8 + depth * 14,
-          paddingRight: 8,
+          gap: "var(--space-4)",
+          paddingLeft: `calc(var(--space-8) + ${depth} * var(--space-12))`,
+          paddingRight: "var(--space-8)",
           height: "var(--row-height-compact)",
           cursor: "pointer",
           opacity: manage?.draggingPath === node.fullPath ? 0.5 : 1,
@@ -684,14 +684,14 @@ export function TreeNode({
       {node.isDir && open && pendingLinkTarget && (
         <div
           style={{
-            paddingLeft: 8 + (depth + 1) * 14,
-            paddingRight: 8,
-            paddingTop: 3,
-            paddingBottom: 5,
+            paddingLeft: `calc(var(--space-8) + ${depth + 1} * var(--space-12))`,
+            paddingRight: "var(--space-8)",
+            paddingTop: "var(--space-4)",
+            paddingBottom: "var(--space-4)",
             display: "flex",
             flexDirection: "column",
             alignItems: "flex-start",
-            gap: 4,
+            gap: "var(--space-4)",
             fontSize: 11,
             color: "var(--text-dim)",
           }}
@@ -707,7 +707,7 @@ export function TreeNode({
             title={t("files.allowOutsideLinkTitle", { target: pendingLinkTarget })}
             style={{
               height: "var(--row-button-compact)",
-              padding: "0 8px",
+              padding: "0 var(--space-8)",
               background: "var(--bg-panel)",
               border: "1px solid var(--border)",
               borderRadius: 4,
@@ -752,12 +752,12 @@ export function TreeNode({
             />
           ))}
           {children.length === 0 && loaded && !loadError && (
-            <div style={{ paddingLeft: 8 + (depth + 1) * 14, fontSize: 11, color: "var(--text-dim)", height: "var(--row-height-compact)", display: "flex", alignItems: "center" }}>
+            <div style={{ paddingLeft: `calc(var(--space-8) + ${depth + 1} * var(--space-12))`, fontSize: 11, color: "var(--text-dim)", height: "var(--row-height-compact)", display: "flex", alignItems: "center" }}>
               empty
             </div>
           )}
           {loadError && (
-            <div role="alert" style={{ paddingLeft: 8 + (depth + 1) * 14, paddingRight: 8, paddingTop: 3, paddingBottom: 3, fontSize: 11, color: "var(--danger)", wordBreak: "break-word" }}>
+            <div role="alert" style={{ paddingLeft: `calc(var(--space-8) + ${depth + 1} * var(--space-12))`, paddingRight: "var(--space-8)", paddingTop: "var(--space-4)", paddingBottom: "var(--space-4)", fontSize: 11, color: "var(--danger)", wordBreak: "break-word" }}>
               {loadError}
             </div>
           )}
@@ -802,9 +802,9 @@ function ChangeRow({
       style={{
         display: "flex",
         alignItems: "center",
-        gap: treeMode ? 4 : 6,
-        paddingLeft: treeMode ? 8 + depth * 14 : 10,
-        paddingRight: 8,
+        gap: treeMode ? "var(--space-4)" : "var(--space-8)",
+        paddingLeft: treeMode ? `calc(var(--space-8) + ${depth} * var(--space-12))` : "var(--space-8)",
+        paddingRight: "var(--space-8)",
         height: "var(--row-height-compact)",
         cursor: "pointer",
         borderRadius: 4,
@@ -892,9 +892,9 @@ function ChangesFolderRow({
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 4,
-        paddingLeft: 8 + depth * 14,
-        paddingRight: 8,
+        gap: "var(--space-4)",
+        paddingLeft: `calc(var(--space-8) + ${depth} * var(--space-12))`,
+        paddingRight: "var(--space-8)",
         height: "var(--row-height-compact)",
         cursor: "pointer",
         borderRadius: 4,
@@ -1711,10 +1711,10 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
       <input ref={uploadInputRef} type="file" multiple hidden onChange={handleUploadInput} />
       <input ref={uploadFolderInputRef} type="file" hidden onChange={handleUploadInput} {...FOLDER_INPUT_PROPS} />
       {uploadBusy && (
-        <div style={{ padding: "6px 8px", borderBottom: "1px solid var(--border)" }}>
+        <div style={{ padding: "var(--space-4) var(--space-8)", borderBottom: "1px solid var(--border)" }}>
         {(
           <div role="status" aria-live="polite" aria-label={uploadPhase === "checking" ? t("files.checking") : t("files.uploading", { progress: uploadProgress })}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 14, color: "var(--text-muted)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-8)", minHeight: 14, color: "var(--text-muted)" }}>
               {uploadPhase === "checking" ? (
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" style={{ animation: "spin 0.8s linear infinite" }} aria-hidden="true">
                   <path d="M21 12a9 9 0 1 1-5.7-8.4" />
@@ -1729,7 +1729,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
               {uploadPhase === "uploading" && <span style={{ fontSize: 10 }}>{uploadProgress}%</span>}
             </div>
             {uploadPhase === "uploading" && (
-              <div style={{ height: 3, marginTop: 4, overflow: "hidden", borderRadius: 2, background: "var(--border)" }}>
+              <div style={{ height: 3, marginTop: "var(--space-4)", overflow: "hidden", borderRadius: 2, background: "var(--border)" }}>
                 <div style={{ width: `${uploadProgress}%`, height: "100%", background: "var(--text-muted)", transition: "width 120ms ease" }} />
               </div>
             )}
@@ -1740,7 +1740,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
       )}
 
       {fileSearchOpen && (
-      <div style={{ padding: "2px 8px 6px" }}>
+      <div style={{ padding: "var(--space-4) var(--space-8) var(--space-4)" }}>
         <div style={{ position: "relative" }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", color: "var(--text-dim)", pointerEvents: "none" }}>
             <circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" />
@@ -1758,7 +1758,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
             }}
             placeholder={t("sidebar.searchFilesPlaceholder")}
             aria-label={t("sidebar.searchFiles")}
-            style={{ width: "100%", boxSizing: "border-box", padding: "6px 24px", border: "1px solid var(--border)", borderRadius: 8, outline: "none", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-mono)", fontSize: 11 }}
+            style={{ width: "100%", boxSizing: "border-box", padding: "var(--space-4) var(--space-24)", border: "1px solid var(--border)", borderRadius: 8, outline: "none", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-mono)", fontSize: 11 }}
           />
           {searchQuery && (
             <button
@@ -1777,10 +1777,10 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
           )}
         </div>
         {hasSearchQuery && (
-          <div style={{ paddingTop: 3 }}>
-            {searchLoading && <div role="status" style={{ padding: "6px 2px", fontSize: 10, color: "var(--text-dim)" }}>{t("sidebar.searchingFiles")}</div>}
-            {!searchLoading && searchError && <div role="alert" style={{ padding: "6px 2px", fontSize: 10, color: "var(--danger)" }}>{t("i18n.networkError")}</div>}
-            {!searchLoading && !searchError && searchPaths.length === 0 && <div style={{ padding: "6px 2px", fontSize: 10, color: "var(--text-dim)" }}>{t("sidebar.noMatchingFiles")}</div>}
+          <div style={{ paddingTop: "var(--space-4)" }}>
+            {searchLoading && <div role="status" style={{ padding: "var(--space-4) var(--space-4)", fontSize: 10, color: "var(--text-dim)" }}>{t("sidebar.searchingFiles")}</div>}
+            {!searchLoading && searchError && <div role="alert" style={{ padding: "var(--space-4) var(--space-4)", fontSize: 10, color: "var(--danger)" }}>{t("i18n.networkError")}</div>}
+            {!searchLoading && !searchError && searchPaths.length === 0 && <div style={{ padding: "var(--space-4) var(--space-4)", fontSize: 10, color: "var(--text-dim)" }}>{t("sidebar.noMatchingFiles")}</div>}
             {!searchLoading && !searchError && searchPaths.length > 0 && (
               <div>
                 {searchRoots.map((node) => (
@@ -1816,14 +1816,14 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
       )}
 
       {!changesCollapsed && gitFiles.length > 0 && (
-        <div style={{ padding: "0 4px 2px" }}>
+        <div style={{ padding: "0 var(--space-4) var(--space-4)" }}>
           <div
             aria-label={t("files.changeStats", {
               count: gitFiles.length,
               additions: gitLineStats.additions,
               deletions: gitLineStats.deletions,
             })}
-            style={{ display: "flex", alignItems: "center", gap: 6, height: "var(--row-height-compact)", padding: "0 8px 0 10px", fontSize: 12 }}
+            style={{ display: "flex", alignItems: "center", gap: "var(--space-8)", height: "var(--row-height-compact)", padding: "0 var(--space-8) 0 var(--space-8)", fontSize: 12 }}
           >
             <span style={{ color: "var(--text-dim)" }}>
               {t("files.changedCount", { count: gitFiles.length })}
@@ -1870,11 +1870,11 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
       )}
 
       {(changesCollapsed || gitFiles.length === 0) && (!fileSearchOpen || !hasSearchQuery) && (
-        <div style={{ padding: "2px 4px" }}>
+        <div style={{ padding: "var(--space-4) var(--space-4)" }}>
           {loading ? (
-            <div style={{ padding: "8px 12px", fontSize: 11, color: "var(--text-dim)" }}>{t("files.loading")}</div>
+            <div style={{ padding: "var(--space-8) var(--space-12)", fontSize: 11, color: "var(--text-dim)" }}>{t("files.loading")}</div>
           ) : error ? (
-            <div style={{ padding: "8px 12px", fontSize: 11, color: "var(--danger)" }}>{error}</div>
+            <div style={{ padding: "var(--space-8) var(--space-12)", fontSize: 11, color: "var(--danger)" }}>{error}</div>
           ) : (
             <NewFolderRow directory={cwd} depth={0} />
           )}
@@ -1902,7 +1902,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
             ))
           )}
           {!loading && !error && roots.length === 0 && (
-            <div style={{ padding: "8px 12px", fontSize: 11, color: "var(--text-dim)" }}>
+            <div style={{ padding: "var(--space-8) var(--space-12)", fontSize: 11, color: "var(--text-dim)" }}>
               {t("files.noFiles")}
             </div>
           )}
@@ -1925,8 +1925,8 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
             marginTop: "auto",
             display: "flex",
             alignItems: "center",
-            gap: 6,
-            padding: "6px 8px",
+            gap: "var(--space-8)",
+            padding: "var(--space-4) var(--space-8)",
             borderTop: "1px solid var(--border)",
             background: "var(--bg-panel)",
             fontSize: 11,

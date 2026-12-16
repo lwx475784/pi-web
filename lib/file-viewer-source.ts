@@ -22,7 +22,7 @@ export const FILE_CODE_STYLE: CSSProperties = {
 export const FILE_LINE_NUMBER_STYLE: CSSProperties = {
   width: 48,
   minWidth: 48,
-  padding: "0 10px",
+  padding: "0 var(--space-8)",
   textAlign: "right",
   color: "var(--text-dim)",
   background: "var(--bg-panel)",

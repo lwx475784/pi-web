@@ -29,8 +29,8 @@ function CallRow({ call }: { call: CodemodeCallView }) {
   const status = STATUS_STYLE[call.status];
   const duration = formatCodemodeDuration(call.durationMs);
   return (
-    <li style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 6, minWidth: 0 }}>
+    <li style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: "var(--space-8)", minWidth: 0 }}>
         <span
           role="img"
           aria-label={t(`codemode.status.${call.status}`)}
@@ -53,7 +53,7 @@ function CallRow({ call }: { call: CodemodeCallView }) {
         )}
       </div>
       {call.error && (
-        <div style={{ color: "var(--danger)", paddingLeft: 18, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{call.error}</div>
+        <div style={{ color: "var(--danger)", paddingLeft: "var(--space-16)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{call.error}</div>
       )}
     </li>
   );
@@ -77,13 +77,13 @@ export function CodemodeCallList({ calls, omitted, isError }: {
       style={{
         borderTop: isError ? "1px solid color-mix(in srgb, var(--danger) 25%, transparent)" : "1px solid color-mix(in srgb, var(--success) 20%, transparent)",
         background: "var(--bg-subtle)",
-        padding: "6px 10px",
+        padding: "var(--space-4) var(--space-8)",
         fontFamily: "var(--font-mono)",
         fontSize: "calc(11.5px + var(--chat-font-size-offset, 0px))",
         lineHeight: 1.5,
         display: "flex",
         flexDirection: "column",
-        gap: 3,
+        gap: "var(--space-4)",
         minWidth: 0,
       }}
     >
@@ -100,7 +100,7 @@ export function CodemodeCallList({ calls, omitted, isError }: {
           {t("codemode.showEarlierCalls", { count: hidden })}
         </button>
       )}
-      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "var(--space-4)", minWidth: 0 }}>
         {shown.map((call, index) => (
           <CallRow key={call.id || `${hidden + index}`} call={call} />
         ))}

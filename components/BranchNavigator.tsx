@@ -199,7 +199,7 @@ function TreeNodeView({ node, activePathIds, depth, isLast, parentLines, onSelec
           flexShrink: 0,
           background: isActive ? "var(--accent)" : isOnPath ? "var(--text-muted)" : "var(--border)",
           border: isActive ? "none" : "1px solid var(--text-dim)",
-          marginRight: 6,
+          marginRight: "var(--space-8)",
           transition: "background 0.12s",
         }} />
 
@@ -212,8 +212,8 @@ function TreeNodeView({ node, activePathIds, depth, isLast, parentLines, onSelec
             background: role === "user" ? "color-mix(in srgb, var(--accent) 8%, transparent)" : "var(--bg-hover)",
             border: `1px solid ${role === "user" ? "color-mix(in srgb, var(--accent) 20%, transparent)" : "var(--border)"}`,
             borderRadius: 3,
-            padding: "0 4px",
-            marginRight: 5,
+            padding: "0 var(--space-4)",
+            marginRight: "var(--space-4)",
             flexShrink: 0,
             lineHeight: "16px",
           }}>
@@ -223,7 +223,7 @@ function TreeNodeView({ node, activePathIds, depth, isLast, parentLines, onSelec
 
         {/* Skipped indicator */}
         {skipped > 0 && (
-          <span style={{ fontSize: 10, color: "var(--text-dim)", marginRight: 5, flexShrink: 0 }}>
+          <span style={{ fontSize: 10, color: "var(--text-dim)", marginRight: "var(--space-4)", flexShrink: 0 }}>
             +{skipped}
           </span>
         )}
@@ -291,7 +291,7 @@ export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, cont
   const selectBranch = locked ? undefined : handleSelect;
 
   const lockedNotice = locked && (
-    <div style={{ padding: "2px 0 4px", fontSize: 11, color: "var(--text-dim)", fontStyle: "italic" }}>
+    <div style={{ padding: "var(--space-4) 0 var(--space-4)", fontSize: 11, color: "var(--text-dim)", fontStyle: "italic" }}>
       {t("i18n.branchesLockedWhileRunning")}
     </div>
   );
@@ -315,7 +315,7 @@ export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, cont
   );
 
   const chevron = (
-    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="var(--text-dim)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 2, transform: open ? "rotate(180deg)" : "none", transition: "transform 0.15s" }}>
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="var(--text-dim)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: "var(--space-4)", transform: open ? "rotate(180deg)" : "none", transition: "transform 0.15s" }}>
       <polyline points="2 3.5 5 6.5 8 3.5" />
     </svg>
   );
@@ -330,9 +330,9 @@ export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, cont
           style={{
             display: hideInlineButton ? "none" : "flex",
             alignItems: "center",
-            gap: 6,
+            gap: "var(--space-8)",
             height: "100%",
-            padding: "0 12px",
+            padding: "0 var(--space-12)",
             background: open ? "var(--bg-selected)" : "none",
             border: "none",
             borderTop: open ? "2px solid var(--accent)" : "2px solid transparent",
@@ -362,7 +362,7 @@ export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, cont
             zIndex: 500,
           }}>
             {hasContent ? (
-              <div style={{ padding: "4px 12px 8px 12px", maxHeight: 260, overflowY: "auto" }}>
+              <div style={{ padding: "var(--space-4) var(--space-12) var(--space-8) var(--space-12)", maxHeight: 260, overflowY: "auto" }}>
                 {lockedNotice}
                 {topLevel.map((child, idx) => (
                   <TreeNodeView
@@ -377,7 +377,7 @@ export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, cont
                 ))}
               </div>
             ) : (
-              <div style={{ padding: "10px 16px", fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>
+              <div style={{ padding: "var(--space-8) var(--space-16)", fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>
                 {noBranchReason}
               </div>
             )}
@@ -395,9 +395,9 @@ export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, cont
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 6,
+          gap: "var(--space-8)",
           width: "100%",
-          padding: "5px 12px",
+          padding: "var(--space-4) var(--space-12)",
           background: "none",
           border: "none",
           cursor: "pointer",
@@ -424,7 +424,7 @@ export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, cont
           zIndex: 100,
         }}>
           {hasContent ? (
-            <div style={{ padding: "4px 12px 8px 12px", maxHeight: 260, overflowY: "auto" }}>
+            <div style={{ padding: "var(--space-4) var(--space-12) var(--space-8) var(--space-12)", maxHeight: 260, overflowY: "auto" }}>
               {lockedNotice}
               {topLevel.map((child, idx) => (
                 <TreeNodeView
@@ -439,7 +439,7 @@ export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, cont
               ))}
             </div>
           ) : (
-            <div style={{ padding: "10px 16px", fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>
+            <div style={{ padding: "var(--space-8) var(--space-16)", fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>
               {noBranchReason ?? t("i18n.noBranches")}
             </div>
           )}

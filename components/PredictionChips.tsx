@@ -50,9 +50,9 @@ function PredictionChip({ text, holdHint, onSend, onFill }: ChipProps) {
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 6,
+        gap: "var(--space-8)",
         maxWidth: "100%",
-        padding: "5px 12px 5px 7px",
+        padding: "var(--space-4) var(--space-12) var(--space-4) var(--space-8)",
         background: holding ? "color-mix(in srgb, var(--accent) 16%, var(--bg-hover))" : "var(--bg-panel)",
         border: "1px solid color-mix(in srgb, var(--border) 80%, transparent)",
         borderRadius: 999,
@@ -137,7 +137,7 @@ export function PredictionChips({ texts, onSend, onFill }: Props) {
   return (
     <div
       className="prediction-chips motion-open-up"
-      style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10, marginBottom: 12 }}
+      style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-8)", marginTop: "var(--space-12)", marginBottom: "var(--space-12)" }}
     >
       {texts.filter((text) => text.trim().length > 0).map((text, index) => (
         <PredictionChip key={`${index}-${text}`} text={text} holdHint={holdHint} onSend={onSend} onFill={onFill} />

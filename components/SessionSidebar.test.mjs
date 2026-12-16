@@ -221,10 +221,61 @@ function sidebarRule(selector) {
   return sidebarStyles.slice(sidebarStyles.indexOf("{", start) + 1, sidebarStyles.indexOf("}", start));
 }
 
+/** One atom of a declaration, in px: a spacing token, a calc() of them, or a raw px. */
+function resolveAtom(value) {
+  const token = value.match(/^var\(--space-(\d+)\)$/);
+  if (token) return Number(token[1]);
+  const raw = value.match(/^(-?\d+(?:\.\d+)?)px$/);
+  if (raw) return Number(raw[1]);
+  if (value.startsWith("calc(") && value.endsWith(")")) {
+    // Split the inner on top-level + and - only: the var()'s own "--"
+    // names carry hyphens that must not split a term.
+    const inner = value.slice(5, -1).trim();
+    const terms = [];
+    let depth = 0;
+    let cur = "";
+    for (const ch of inner) {
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+      if (depth === 0 && (ch === "+" || ch === "-") && cur.trim() !== "") {
+        terms.push(cur, ch);
+        cur = "";
+      } else cur += ch;
+    }
+    if (cur) terms.push(cur);
+    let total = 0;
+    let sign = 1;
+    for (const term of terms) {
+      if (term === "+") { sign = 1; continue; }
+      if (term === "-") { sign = -1; continue; }
+      const resolved = resolveAtom(term.trim());
+      if (Number.isNaN(resolved)) return Number.NaN;
+      total += sign * resolved;
+    }
+    return total;
+  }
+  return Number.parseFloat(value);
+}
+
+/** Split a declaration's value on whitespace outside parentheses. */
+function splitAtoms(value) {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of value) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if (depth === 0 && /\s/.test(ch)) { if (cur) { out.push(cur); cur = ""; } }
+    else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
 function px(rule, property) {
   const match = rule.match(new RegExp(`(?:^|\\s)${property}: ([^;]+);`));
   assert.ok(match, `${property} not set`);
-  return match[1].split(/\s+/).map((value) => Number.parseFloat(value));
+  return splitAtoms(match[1]).map(resolveAtom);
 }
 
 /**
@@ -232,7 +283,7 @@ function px(rule, property) {
  * the picker's boxes end) beside a session tree scrollbar this wide.
  */
 function filesInsetRight(scrollbar) {
-  const match = sidebarRule(".session-sidebar.is-files-below").match(/(?:^|\s)--sidebar-files-inset-right: max\((\d+)px, calc\(var\(--session-tree-scrollbar, 0px\) \+ (\d+)px\)\);/);
+  const match = sidebarRule(".session-sidebar.is-files-below").match(/(?:^|\s)--sidebar-files-inset-right: max\(var\(--space-(\d+)\), calc\(var\(--session-tree-scrollbar, 0px\) \+ var\(--space-(\d+)\)\)\);/);
   assert.ok(match, "the files' right inset follows the session tree's scrollbar");
   return Math.max(Number(match[1]), scrollbar + Number(match[2]));
 }
@@ -301,8 +352,8 @@ test("below the sessions the section's header row holds the files' keys in the f
   // The fit, added up from the CSS: the sidebar's width less its line, the
   // row's padding (on the right the files' inset beside the session tree's
   // classic scrollbar, Chromium's 10px) and the gap before the keys; the
-  // toggle's content in Chromium's 11px system font (its 5px on either
-  // side, the 12px chevron, a 3px gap, the label, then a 3px gap and the
+  // toggle's content in Chromium's 11px system font (its 4px on either
+  // side, the 12px chevron, a 4px gap, the label, then a 4px gap and the
   // count): "Files" 34px, "文件" 24px, "· 123" 26px, "· 2" 14px.
   const [scrollbar] = px(globalStyles.slice(globalStyles.indexOf("::-webkit-scrollbar {")), "width");
   const right = filesInsetRight(scrollbar);
@@ -311,18 +362,18 @@ test("below the sessions the section's header row holds the files' keys in the f
   const [toggleMin] = px(sidebarRule(".sidebar-files-section-toggle"), "min-width");
   const [, toggleInset] = px(sidebarRule(".sidebar-files-section-toggle"), "padding");
   assert.equal(toggleMin, toggleInset + 12, "the toggle keeps its chevron");
-  const content = (label, count = 0) => 2 * toggleInset + 12 + 3 + label + (count ? 3 + count : 0);
+  const content = (label, count = 0) => 2 * toggleInset + 12 + 4 + label + (count ? 4 + count : 0);
   const fit = (width, toggleContent) => {
     const room = width - 1 - left - right - gap;
     const key = Math.min(keyMax, Math.max(keyMin, (room - toggleContent) / KEY_COUNT));
     return { key, toggle: room - KEY_COUNT * key };
   };
   // At the default 260px the toggle keeps all of its content, the keys
-  // wider than at their minimum: about 21px beside "Files · 123", 24px
-  // beside "文件 · 2".
+  // wider than at their minimum: about 20px beside "Files · 123", about
+  // 24px beside "文件 · 2". The -0.01 is float noise in the room split.
   const filesCount = fit(SIDEBAR_DEFAULT_WIDTH, content(34, 26));
-  assert.ok(filesCount.key > keyMin && filesCount.toggle >= content(34, 26), `"Files · 123" leaves ${filesCount.key}px keys`);
-  assert.ok(fit(SIDEBAR_DEFAULT_WIDTH, content(24, 14)).key >= 24);
+  assert.ok(filesCount.key > keyMin && filesCount.toggle >= content(34, 26) - 0.01, `"Files · 123" leaves ${filesCount.key}px keys`);
+  assert.ok(fit(SIDEBAR_DEFAULT_WIDTH, content(24, 14)).key >= 23);
   // From 300px they are square, at their widest, whatever the label and count.
   assert.equal(fit(300, content(34, 26)).key, keyMax);
   // At the sidebar's 180px minimum they are at their narrowest and nothing
@@ -388,24 +439,24 @@ test("a key just disabled hands its focus on while the focus is still on it, or 
 });
 
 test("below the sessions the picker is one row under the header row, lined up with it and with the session rows", () => {
-  // The tree's first row 4px under the boxes: the head's 2px, none in the
-  // scroll box, the tree's own 2px (FileExplorer's list).
+  // The tree's first row 8px under the boxes: the head's 4px, none in the
+  // scroll box, the tree's own 4px (FileExplorer's list).
   const belowHead = sidebarRule(".session-sidebar.is-files-below .sidebar-files-head");
   const [, , headBottom, headLeft] = px(belowHead, "padding");
   const [scrollTop] = px(sidebarRule(".session-sidebar.is-files-below .sidebar-files-scroll"), "padding-top");
-  const treeTop = Number(explorerSource.match(/\(changesCollapsed \|\| gitFiles\.length === 0\) && \(!fileSearchOpen \|\| !hasSearchQuery\) && \(\s*<div style=\{\{ padding: "(\d+)px \d+px" \}\}>/)[1]);
-  assert.equal(headBottom + scrollTop + treeTop, 4, "the tree's first row 4px under the boxes");
-  // The paths start in the text column (the chevron column's 6px + 5px, the
-  // 12px chevron, a 3px gap), after the box's 1px line and 10px padding.
+  const treeTop = Number(explorerSource.match(/\(changesCollapsed \|\| gitFiles\.length === 0\) && \(!fileSearchOpen \|\| !hasSearchQuery\) && \(\s*<div style=\{\{ padding: "var\(--space-(\d+)\) var\(--space-\d+\)" \}\}>/)[1]);
+  assert.equal(headBottom + scrollTop + treeTop, 8, "the tree's first row 8px under the boxes");
+  // The paths start in the text column (the chevron column's 8px + 4px, the
+  // 12px chevron, a 4px gap), after the box's 1px line and 8px padding.
   const [boxLine] = px(globalStyles.slice(globalStyles.indexOf("\n.project-picker-button {")), "border");
   const [, boxPadding] = px(globalStyles.slice(globalStyles.indexOf("\n.project-picker-button {")), "padding");
-  const textColumn = 6 + 5 + 12 + 3;
+  const textColumn = 8 + 4 + 12 + 4;
   assert.equal(headLeft + boxLine + boxPadding, textColumn, "the paths in the text column");
   // The boxes end where the keys end and where a session row's time does,
   // whatever room the session tree's scrollbar takes (none for an overlay
   // one, 6px on a coarse pointer, 10px in Chromium, more elsewhere): a row
-  // ends 6px in or on the scrollbar's gutter, its time 4px inside it.
-  const treeInset = Number(sidebarStyles.match(/--session-tree-inset-right: max\(0px, calc\((\d+)px - var\(--session-tree-scrollbar, 0px\)\)\);/)[1]);
+  // ends 8px in or on the scrollbar's gutter, its time 4px inside it.
+  const treeInset = Number(sidebarStyles.match(/--session-tree-inset-right: max\(0px, calc\(var\(--space-(\d+)\) - var\(--session-tree-scrollbar, 0px\)\)\);/)[1]);
   const [, sessionRight] = px(sidebarRule(".session-tree-session"), "padding");
   for (const scrollbar of [0, 6, 10, 17]) {
     assert.equal(filesInsetRight(scrollbar), Math.max(treeInset, scrollbar) + sessionRight, `beside a ${scrollbar}px scrollbar`);

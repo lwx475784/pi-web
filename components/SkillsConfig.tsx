@@ -463,8 +463,8 @@ function AddSkillPanel({
         style={{
           display: "flex",
           flexDirection: "column",
-          gap: 12,
-          marginBottom: 20,
+          gap: "var(--space-12)",
+          marginBottom: "var(--space-20)",
         }}
       >
         <ConfigAddSourceHeading
@@ -486,7 +486,7 @@ function AddSkillPanel({
         />
 
         {/* Search row */}
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: "var(--space-8)" }}>
           <input
             ref={inputRef}
             value={query}
@@ -498,7 +498,7 @@ function AddSkillPanel({
              placeholder={t("i18n.skillSearchPlaceholder")}
             style={{
               flex: 1,
-              padding: "7px 10px",
+              padding: "var(--space-8) var(--space-8)",
               fontSize: 12,
               background: "var(--bg-panel)",
               border: "1px solid var(--border)",
@@ -547,8 +547,8 @@ function AddSkillPanel({
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 14,
-                  padding: "12px 0",
+                  gap: "var(--space-16)",
+                  padding: "var(--space-12) 0",
                   borderBottom: "1px solid var(--border)",
                 }}
               >
@@ -559,7 +559,7 @@ function AddSkillPanel({
                       fontSize: 13,
                       fontWeight: 600,
                       color: "var(--text)",
-                      marginBottom: 3,
+                      marginBottom: "var(--space-4)",
                     }}
                   >
                     {skillpart ?? repopart}
@@ -569,7 +569,7 @@ function AddSkillPanel({
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 10,
+                      gap: "var(--space-12)",
                       flexWrap: "wrap",
                     }}
                   >

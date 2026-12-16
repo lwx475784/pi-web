@@ -68,10 +68,10 @@ export function AgentMiniStrip({ rootSession, members, selectedSessionId, runnin
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 6,
+        gap: "var(--space-8)",
         height: 34,
         // The right padding sits outside the scroller, so the current chip kept in view never touches the edge.
-        padding: "0 8px",
+        padding: "0 var(--space-8)",
         background: "var(--bg-panel)",
         borderBottom: "1px solid var(--border)",
         flexShrink: 0,
@@ -102,7 +102,7 @@ export function AgentMiniStrip({ rootSession, members, selectedSessionId, runnin
           height: "100%",
           display: "flex",
           alignItems: "center",
-          gap: 6,
+          gap: "var(--space-8)",
           overflowX: "auto",
           overflowY: "hidden",
         }}
@@ -166,11 +166,11 @@ function Chip({ label, title, current, tabStop, icon, running, onFocus, onClick 
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 5,
+        gap: "var(--space-4)",
         flexShrink: 0,
         maxWidth: 200,
         height: 24,
-        padding: "0 9px",
+        padding: "0 var(--space-8)",
         border: `1px solid ${current ? "var(--accent)" : "var(--border)"}`,
         borderRadius: 12,
         background: current ? "var(--bg-selected)" : undefined,

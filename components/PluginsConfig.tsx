@@ -181,7 +181,7 @@ function ResourceList({ pkg }: { pkg: PluginPackageInfo }) {
       style={{
         display: "flex",
         flexDirection: "column",
-        gap: 12,
+        gap: "var(--space-12)",
       }}
     >
       {groups.map((group, groupIndex) => (
@@ -198,12 +198,12 @@ function ResourceList({ pkg }: { pkg: PluginPackageInfo }) {
               fontWeight: 700,
               color: "var(--text-dim)",
               textTransform: "uppercase",
-              marginBottom: 6,
+              marginBottom: "var(--space-8)",
             }}
           >
             {group.label}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
             {group.resources.map((resource) => (
               <div key={`${resource.kind}:${resource.path}`} style={{ minWidth: 0 }}>
                 <div
@@ -367,7 +367,7 @@ function PackageDetail({
               <span
                 style={{
                   fontSize: 10,
-                  padding: "1px 5px",
+                  padding: "1px var(--space-4)",
                   borderRadius: 3,
                   background: "color-mix(in srgb, var(--warning) 12%, transparent)",
                   color: "var(--warning)",
@@ -455,7 +455,7 @@ function PackageDetail({
         <ConfigDetailGridRow
           label={t("i18n.version")}
           tone="plain"
-          style={{ display: "flex", flexDirection: "column", gap: 4 }}
+          style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}
         >
           <div className="skill-version-row">
             <span className="skill-version-value">{versionSummary(pkg, t)}</span>
@@ -509,7 +509,7 @@ function PackageDetail({
       </ConfigDetailGrid>
 
       {!pkg.disabled && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
           <ConfigSectionTitle>{t("i18n.resolvedResources")}</ConfigSectionTitle>
           <ResourceList pkg={pkg} />
         </div>

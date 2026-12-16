@@ -18,7 +18,7 @@ export function TurnWrittenFiles({ files, onOpenFile }: {
   if (files.length === 0) return null;
 
   return (
-    <div aria-label={t("chat.filesWritten")} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 6 }}>
+    <div aria-label={t("chat.filesWritten")} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--space-8)", marginTop: "var(--space-8)" }}>
       {files.map(({ filePath }) => {
         const name = getFileName(filePath);
         return (
@@ -31,8 +31,8 @@ export function TurnWrittenFiles({ files, onOpenFile }: {
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 4,
-              padding: "2px 8px",
+              gap: "var(--space-4)",
+              padding: "var(--space-4) var(--space-8)",
               fontSize: 12,
               fontFamily: "var(--font-mono)",
               color: "var(--text)",
