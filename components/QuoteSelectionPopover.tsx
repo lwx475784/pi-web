@@ -163,7 +163,7 @@ export function QuoteSelectionPopover({ rootRef, chatInputRef, startSideChat }: 
         maxWidth: "calc(100vw - 16px)",
         maxHeight: "calc(var(--app-viewport-height, 100dvh) - 16px)",
         overflowY: "auto",
-        padding: quoteInputOpen ? 12 : 3,
+        padding: quoteInputOpen ? "var(--space-12)" : "var(--space-4)",
         border: "1px solid var(--border)",
         borderRadius: 6,
         background: "var(--bg)",

@@ -1875,7 +1875,7 @@ export function AppShell() {
           width: mobileBanner ? "100%" : undefined,
           minHeight: mobileBanner ? 32 : undefined,
           height: mobileBanner ? undefined : "100%",
-          padding: mobileBanner ? "6px 12px" : "0 12px",
+          padding: mobileBanner ? "var(--space-4) var(--space-12)" : "0 var(--space-12)",
           background: mobileBanner ? "color-mix(in srgb, var(--warning) 8%, var(--bg-panel))" : "none",
           border: "none",
           borderRight: mobileBanner ? "none" : "1px solid var(--border)",

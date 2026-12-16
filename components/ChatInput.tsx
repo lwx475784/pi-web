@@ -2146,7 +2146,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               alignItems: "flex-start",
               gap: "var(--space-8)",
               marginBottom: "var(--space-8)",
-              padding: onDismissCompactError ? "3px 3px 3px 10px" : "7px 10px",
+              padding: onDismissCompactError ? "var(--space-4) var(--space-4) var(--space-4) var(--space-8)" : "var(--space-8) var(--space-8)",
               background: "color-mix(in srgb, var(--danger) 7%, transparent)",
               border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
               borderRadius: 6,
@@ -2156,7 +2156,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               lineHeight: 1.5,
             }}
           >
-            <span style={{ minWidth: 0, flex: 1, padding: onDismissCompactError ? "4px 0" : 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{compactError}</span>
+            <span style={{ minWidth: 0, flex: 1, padding: onDismissCompactError ? "var(--space-4) 0" : 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{compactError}</span>
             {onDismissCompactError && <DismissButton onClick={onDismissCompactError} title={t("chat.dismissCompactError")} />}
           </div>
         )}
@@ -3019,7 +3019,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             <div style={{
               display: isMobile ? (controlsMenuOpen ? "flex" : "none") : "flex",
               alignItems: "center",
-              gap: isMobile ? 1 : 2,
+              gap: "var(--space-4)",
               ...(isMobile ? {
                 position: "absolute",
                 right: 0,

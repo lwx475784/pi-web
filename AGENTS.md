@@ -47,7 +47,7 @@ Typecheck: `node_modules/.bin/tsc --noEmit` · Lint: `npm run lint` · Tests: `n
 - **UI copy**: avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
 - **Spacing is the scale**: `padding`, `margin` and `gap` take values from the `--space-*` tokens in `app/globals.css` ([ADR 0012](docs/adr/0012-spacing-scale.md)), inside a group tighter than between groups. A raw px in a spacing declaration is a review comment unless it is one of the commented exceptions.
 
-Held by checks rather than prose: old Safari (`app/build-targets.test.mjs`, the lookbehind rule in `eslint.config.mjs`), pinned pi packages (`lib/pi-packages.test.mjs`), status colors (`app/status-color-contrast.test.mjs`), and the paths these notes name (`lib/agent-docs.test.mjs`).
+Held by checks rather than prose: old Safari (`app/build-targets.test.mjs`, the lookbehind rule in `eslint.config.mjs`), pinned pi packages (`lib/pi-packages.test.mjs`), status colors (`app/status-color-contrast.test.mjs`), spacing off the scale (`app/spacing-scale.test.mjs`), and the paths these notes name (`lib/agent-docs.test.mjs`).
 
 ---
 
