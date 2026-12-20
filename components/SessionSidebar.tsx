@@ -8,7 +8,7 @@ import { clearDraft } from "@/lib/draft-store";
 import { dispatchSessionRowContextMenu } from "@/lib/session-row-context-menu";
 import { newSessionDeepLink, sessionDeepLink } from "@/lib/session-links";
 import { copyText } from "@/lib/clipboard";
-import { cancelHoverPrefetch, prefetchSessionView, prefetchSessionViewOnHover, selectWhenSessionViewReady } from "@/lib/session-view-prefetch";
+import { SELECT_WAIT_MS, cancelHoverPrefetch, prefetchSessionView, prefetchSessionViewOnHover, selectWhenSessionViewReady } from "@/lib/session-view-prefetch";
 import { getProjectActivity, getRecentProjects } from "@/lib/project-groups";
 import { workspaceKeyOf } from "@/lib/workspace-memory";
 import {
@@ -127,6 +127,7 @@ import { FileExplorer, type FileExplorerHandle, type FileExplorerToast } from ".
 import { PiWebTitle } from "./PiWebTitle";
 import { ProjectWorktreePicker, type ProjectWorktreePickerHandle, type WorktreeRemoval } from "./ProjectWorktreePicker";
 import { SessionSearch } from "./SessionSearch";
+import { checkUnlistedRunningSessions } from "./session-catalog-helpers";
 import { SessionTree, sessionRowTitle, type SessionTreeReveal } from "./SessionTree";
 import { menuFocusReturnTarget, SidebarMenu, SidebarMenuQuestion, type SidebarMenuAnchor, type SidebarMenuItem } from "./SidebarMenu";
 import { SidebarToast, type SidebarToastAction, type SidebarToastData } from "./SidebarToast";
@@ -288,6 +289,13 @@ interface Props {
   hiddenFinishedSessionIds?: Set<string>;
   onRunningSessionIdsChange?: (ids: Set<string>) => void;
   onSessionsChange?: (sessions: SessionInfo[]) => void;
+  /**
+   * Whether the sidebar is on screen (`sidebarOpen` in AppShell). A closed one
+   * still mounts everything — its rows and the file explorer keep their state for
+   * the next open — but nothing on it is read: the tree stops its clock, and CSS
+   * stops rendering the panel once it has finished closing (`sidebar-settled`).
+   */
+  visible?: boolean;
 }
 
 /**
@@ -308,6 +316,8 @@ export interface SessionSidebarControl {
   openFolderForNewSession(onPicked: (target: NewSessionTarget) => void, returnFocusTo: HTMLElement | null): void;
   /** "Use default directory": today's ~/pi-cwd folder, validated as the folder picker's, goes to `onPicked`. */
   openDefaultDirectoryForNewSession(onPicked: (target: NewSessionTarget) => void): void;
+  /** The no-project page's "Starter project": ~/pi-cwd/starter, created if missing, validated as above. */
+  openStarterProjectForNewSession(onPicked: (target: NewSessionTarget) => void): void;
   /** Lists the worktrees of the sidebar's cwd again (the composer's worktree menu opening). */
   refreshWorktrees(): void;
   /** Creates a worktree of `project` and lists it at once; the caller starts the session in it. */
@@ -532,7 +542,7 @@ function buttonAnchor(element: HTMLElement, align: "start" | "end"): SidebarMenu
 
 export { sameIdsOr };
 
-export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSideChat, onNewSession, controlRef, onNewSessionContextChange, initialSessionId, initialSessionLinked, skipInitialProjectSelection, onInitialRestoreDone, refreshKey, onSessionDeleted, selectedCwd: selectedCwdProp, onCwdChange, onOpenFile, onFileEntryMoved, onFileEntryDeleted, onOpenTerminal, explorerRefreshKey, onExplorerRefresh, onAtMention, onAtMentions, onInsertSessionReference, onBackgroundTaskDone, hiddenFinishedSessionIds, onRunningSessionIdsChange, onSessionsChange }: Props) {
+export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSideChat, onNewSession, controlRef, onNewSessionContextChange, initialSessionId, initialSessionLinked, skipInitialProjectSelection, onInitialRestoreDone, refreshKey, onSessionDeleted, selectedCwd: selectedCwdProp, onCwdChange, onOpenFile, onFileEntryMoved, onFileEntryDeleted, onOpenTerminal, explorerRefreshKey, onExplorerRefresh, onAtMention, onAtMentions, onInsertSessionReference, onBackgroundTaskDone, hiddenFinishedSessionIds, onRunningSessionIdsChange, onSessionsChange, visible = true }: Props) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
   // The session list's touch layout (tall rows, ⋯ always shown) follows a
@@ -564,6 +574,7 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
   // This browser's unread markers, each dated on the server's clock (lib/unread-markers.ts).
   const [unreadMarks, setUnreadMarks] = useState<Map<string, number>>(() => loadUnreadMarks());
   const previousRunningSessionIdsRef = useRef<Set<string>>(new Set());
+  const checkedUnlistedAfterLoadRef = useRef(false);
   const previousActiveSessionIdsRef = useRef<Set<string>>(new Set());
   // Selected sessions whose run finished while nobody was looking at the
   // page: read as soon as someone is (subscribePageAttention below).
@@ -721,6 +732,7 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
     openForNewSession: openFolderForNewSession,
     openDefaultDirectory,
     openDefaultDirectoryForNewSession,
+    openStarterProjectForNewSession,
     cancel: cancelCustomPath,
     rememberProject,
   } = useCustomProjectPath({ onSelectCwd: setSelectedCwd, focusAfterCommit: focusOpenerAfterCommit });
@@ -1029,9 +1041,16 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
       if (isPageAttended()) sendRead([selectedSessionId]);
       else pendingReadIdsRef.current.add(selectedSessionId);
     }
-    const hasUnlistedRunningSession = newlyRunning.some(
-      (id) => !allSessions.some((session) => session.id === id),
-    );
+    const listedSessionIds = new Set(allSessions.map((session) => session.id));
+    const unlistedCheck = checkUnlistedRunningSessions({
+      loading,
+      checkedAfterInitialLoad: checkedUnlistedAfterLoadRef.current,
+      runningSessionIds,
+      newlyRunningSessionIds: newlyRunning,
+      listedSessionIds,
+    });
+    checkedUnlistedAfterLoadRef.current = unlistedCheck.nextCheckedAfterInitialLoad;
+    const hasUnlistedRunningSession = unlistedCheck.shouldReload;
     // Not forced: a run's agent_end has already invalidated the server's list,
     // and a forced rescan here, in every tab not showing that session, bumped
     // the version again and made all the others reload once more.
@@ -1055,7 +1074,7 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
           || (previousSuppressed.has(id) && !runningSessionIds.has(id)),
       ),
     );
-  }, [runningSessionIds, subagentsActiveSessionIds, selectedSessionId, allSessions, loadSessions, onBackgroundTaskDone, sendRead, currentSuppressedCompletionSessionIdsRef, runningObservedAtRef, serverClockRef]);
+  }, [runningSessionIds, subagentsActiveSessionIds, selectedSessionId, allSessions, loading, loadSessions, onBackgroundTaskDone, sendRead, currentSuppressedCompletionSessionIdsRef, runningObservedAtRef, serverClockRef]);
 
   // Opening a session reads it here, and everywhere once someone has looked.
   useEffect(() => {
@@ -1071,9 +1090,17 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
     });
   }, [selectedSessionId, readIfSeen]);
 
+  // A closed sidebar's file tree is not on screen: a refresh asked for meanwhile
+  // waits for the open, which reads once. The key also drives the file viewer's
+  // git refresh in AppShell (a commit changes the diff, not the file), so it is
+  // deferred here, not at the source.
+  const explorerKeySeenRef = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (explorerRefreshKey !== undefined) setExplorerKey((k) => k + 1);
-  }, [explorerRefreshKey]);
+    if (explorerRefreshKey === undefined || !visible) return;
+    if (explorerKeySeenRef.current === explorerRefreshKey) return;
+    explorerKeySeenRef.current = explorerRefreshKey;
+    setExplorerKey((k) => k + 1);
+  }, [explorerRefreshKey, visible]);
 
   useEffect(() => {
     fetch("/api/home").then((r) => r.json()).then((d: { home?: string }) => {
@@ -1220,7 +1247,7 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
       onSelectSession(s, false, entryId, blockIndex, options);
     };
     if (s.id === selectedSessionIdRef.current) select();
-    else selectWhenSessionViewReady(s.id, select);
+    else selectWhenSessionViewReady(s.id, select, SELECT_WAIT_MS, Date.parse(s.modified));
   }, [onSelectSession, setAllSessions]);
 
   // A row the pointer rests on, or presses, is read ahead. Never the open
@@ -1263,9 +1290,10 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
     openSession: (sessionId) => openSessionRef.current(sessionId),
     openFolderForNewSession,
     openDefaultDirectoryForNewSession,
+    openStarterProjectForNewSession,
     refreshWorktrees: reloadWorktrees,
     createWorktree,
-  }), [createWorktree, openDefaultDirectoryForNewSession, openFolderForNewSession, reloadWorktrees]);
+  }), [createWorktree, openDefaultDirectoryForNewSession, openFolderForNewSession, openStarterProjectForNewSession, reloadWorktrees]);
 
   // Where the "+" buttons start: the sidebar's cwd, or its project's root
   // once the cwd is known to be a removed worktree, its folder gone (#1875)
@@ -2529,6 +2557,9 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
     layout: treeLayout,
     loading: treeLoading,
     error,
+    // A closed sidebar's trees keep their rows (the next open shows them) but stop
+    // their clocks; see SessionTreeProps.visible.
+    visible,
     renamingRootId,
     renamingProjectKey,
     confirmDeleteRootId,
@@ -2831,6 +2862,7 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
             <input
               id="session-search-input"
               type="search"
+              dir="auto"
               autoFocus
               value={sessionSearchQuery}
               maxLength={200}

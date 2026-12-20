@@ -50,6 +50,9 @@ function codeFiles(dir, out = []) {
       if (dir === "app" && name === "api") continue; // the standalone preview document
       codeFiles(path, out);
     } else if (/\.(ts|tsx)$/.test(name) && !/\.test\./.test(name)) {
+      // The pick script runs inside a shadow root in an arbitrary page; it cannot
+      // see the app's tokens, so its styles are a standalone surface by nature.
+      if (path === "lib/html-preview-pick.ts") continue;
       out.push(path);
     }
   }

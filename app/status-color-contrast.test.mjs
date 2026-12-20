@@ -146,6 +146,9 @@ test("status and accent colors take the tokens, not literal colors", async () =>
   for (const dir of ["components", "hooks", "lib"]) {
     for (const name of readdirSync(new URL(`../${dir}/`, import.meta.url))) {
       if (!/\.(?:tsx?|css)$/.test(name) || /\.test\./.test(name)) continue;
+      // The pick script paints inside a shadow root in an arbitrary page; it
+      // cannot use the app's tokens, so its highlight blue is categorical there.
+      if (dir === "lib" && name === "html-preview-pick.ts") continue;
       const lines = readFileSync(new URL(`../${dir}/${name}`, import.meta.url), "utf8").split("\n");
       lines.forEach((line, index) => {
         if (/^\s*(?:\/\/|\*|\/\*)/.test(line)) return; // comments describe, they do not paint
