@@ -182,7 +182,7 @@ export function buildSlashCommandLayout(
               .filter((command) => isDormantSkillCommand(command, dormancy))
               .sort((a, b) => compareByUsageThenName(a, b, usage)),
           ]
-        : [...sourceCommands].sort((a, b) => compareByUsageThenName(a, b, usage));
+        : sourceCommands.toSorted((a, b) => compareByUsageThenName(a, b, usage));
       return {
         source,
         items: orderedCommands.map((command) => ({ command, index: index++ })),

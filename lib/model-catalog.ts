@@ -202,7 +202,7 @@ function consensusMetadata(entries: readonly ModelCatalogEntry[]): ModelCatalogP
     input: modeValue(
       entries.flatMap((entry) => entry.input ? [entry.input] : []),
       total,
-      (value) => [...value].sort().join(","),
+      (value) => value.toSorted().join(","),
     ),
     contextWindow: modeValue(
       entries.flatMap((entry) => entry.contextWindow === undefined ? [] : [entry.contextWindow]),

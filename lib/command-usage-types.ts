@@ -30,7 +30,7 @@ export function sortByCommandUsage<T>(
   compareTies: (a: T, b: T) => number = () => 0,
 ): T[] {
   const countOf = (item: T) => (usage ? usage.commands[keyOf(item)]?.count ?? 0 : 0);
-  return [...items].sort((a, b) => {
+  return items.toSorted((a, b) => {
     const countA = countOf(a);
     const countB = countOf(b);
     if (countA !== countB) return countB - countA;

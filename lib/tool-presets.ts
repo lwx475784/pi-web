@@ -52,9 +52,9 @@ export function getPresetFromToolNames(toolNames: readonly string[]): ConcreteTo
     .sort()
     .join(",");
 
-  if (active === [...PRESET_READ_ONLY].sort().join(",")) return "read-only";
-  if (active === [...PRESET_DEFAULT].sort().join(",")) return "default";
-  if (active === [...PRESET_FULL].sort().join(",")) return "full";
+  if (active === PRESET_READ_ONLY.toSorted().join(",")) return "read-only";
+  if (active === PRESET_DEFAULT.toSorted().join(",")) return "default";
+  if (active === PRESET_FULL.toSorted().join(",")) return "full";
   return "default";
 }
 

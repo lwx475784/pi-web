@@ -136,7 +136,7 @@ export function getAgentStripMembers(
   } else if (!family.subagents.some((session) => session.id === selectedSessionId)) {
     return null;
   }
-  return [...family.subagents].sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
+  return family.subagents.toSorted((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
 }
 
 /** Subagents of a family that the sidebar's running poll lists. */

@@ -446,8 +446,8 @@ export function mcpProjectTrustable(project: McpProjectInfo | undefined): boolea
 
 /** Every file problem, the global file's first, for the footer. */
 export function mcpFileProblems(files: readonly McpConfigFileInfo[]): { file: McpConfigFileInfo; problem: McpConfigFileProblem }[] {
-  return [...files]
-    .sort((a, b) => (a.scope === b.scope ? 0 : a.scope === "global" ? -1 : 1))
+  return files
+    .toSorted((a, b) => (a.scope === b.scope ? 0 : a.scope === "global" ? -1 : 1))
     .flatMap((file) => file.problems.map((problem) => ({ file, problem })));
 }
 

@@ -61,7 +61,7 @@ function McpImportNotes({ notes, fields = [] }: { notes: readonly McpImportNote[
   const { t } = useI18n();
   if (notes.length === 0) return null;
   const order = { error: 0, warning: 1, info: 2 } as const;
-  const sorted = [...notes].sort((a, b) => order[mcpImportNoteSeverity(a)] - order[mcpImportNoteSeverity(b)]);
+  const sorted = notes.toSorted((a, b) => order[mcpImportNoteSeverity(a)] - order[mcpImportNoteSeverity(b)]);
   return (
     <ul className="mcp-add-notes">
       {sorted.map((note, index) => (

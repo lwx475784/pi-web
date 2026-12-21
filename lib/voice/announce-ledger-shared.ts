@@ -115,7 +115,7 @@ export function markAnnouncementsRead(
 
 /** What a voice call should say when it opens: the newest unread, and how many more are behind it. */
 export function replayPlan(list: readonly VoiceAnnouncement[]): { newest?: VoiceAnnouncement; more: number } {
-  const unread = unreadAnnouncements([...list].sort((a, b) => b.createdAt - a.createdAt));
+  const unread = unreadAnnouncements(list.toSorted((a, b) => b.createdAt - a.createdAt));
   const [newest, ...rest] = unread;
   return { ...(newest ? { newest } : {}), more: rest.length };
 }

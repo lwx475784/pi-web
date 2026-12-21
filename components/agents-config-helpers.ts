@@ -8,7 +8,7 @@ export type EditableProfile = Omit<SubagentProfile, "scope" | "filePath">;
 
 /** The draft as compared for unsaved changes: tool order is not part of it. */
 export function withSortedTools(profile: EditableProfile): EditableProfile {
-  return { ...profile, tools: [...profile.tools].sort() };
+  return { ...profile, tools: profile.tools.toSorted() };
 }
 
 export function editableProfile(profile: SubagentProfile): EditableProfile {

@@ -31,7 +31,7 @@ export function sanitizeExtensionStatusText(text: string): string {
 }
 
 function sortedStatuses(statuses: ExtensionStatusItem[]): ExtensionStatusItem[] {
-  return [...statuses].sort((a, b) => a.key.localeCompare(b.key));
+  return statuses.toSorted((a, b) => a.key.localeCompare(b.key));
 }
 
 export function formatExtensionStatusLine(statuses: ExtensionStatusItem[]): string {

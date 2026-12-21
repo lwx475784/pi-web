@@ -1175,7 +1175,7 @@ function ListenerMismatch({ detail, t }: { detail: DebugSessionDetail; t: Transl
 function DetailBadges({ detail, clock, ctx }: { detail: DebugSessionDetail; clock: DebugServerClock; ctx: Ctx }) {
   const { t, myHolder } = ctx;
   const ago = (at: number) => formatAgo(clock.age(at), t);
-  const streams = thisPageFirst([...detail.eventStreams].sort((a, b) => a.openedAt - b.openedAt), myHolder);
+  const streams = thisPageFirst(detail.eventStreams.toSorted((a, b) => a.openedAt - b.openedAt), myHolder);
   const streamItems: BadgeItem[] = streams.map((stream) => {
     const starting = stream.connectedAt === null;
     return {

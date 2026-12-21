@@ -106,7 +106,7 @@ export function buildReplayMessage(turns: CallTurn[]): string {
   const header = "[之前的语音通话记录，只作背景，不用重复它]";
   const lines: string[] = [];
   let used = header.length;
-  for (const turn of [...turns].reverse()) {
+  for (const turn of turns.toReversed()) {
     if (lines.length >= MAX_REPLAY) break;
     const line = `${LABELS[turn.who]}: ${turn.text}`;
     if (used + line.length > MAX_REPLAY_CHARS) continue;

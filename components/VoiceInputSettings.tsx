@@ -88,7 +88,7 @@ export function VoiceInputSettings() {
           aria-label={t("settings.voiceUrl")}
           onChange={(event) => setUrl(event.target.value)}
           onBlur={saveUrl}
-          onKeyDown={(event) => { if (event.key === "Enter") saveUrl(); }}
+          onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === "Enter") saveUrl(); }}
         />
       </label>
       {enabled && savedUrl === "" && (
@@ -124,7 +124,7 @@ export function VoiceInputSettings() {
           aria-describedby="settings-voice-wake-hint"
           onChange={(event) => setWake(event.target.value)}
           onBlur={saveWake}
-          onKeyDown={(event) => { if (event.key === "Enter") saveWake(); }}
+          onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === "Enter") saveWake(); }}
         />
       </label>
       <p id="settings-voice-wake-hint" className="settings-general-description">{t("settings.voiceWakeHint")}</p>

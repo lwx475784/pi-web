@@ -467,7 +467,7 @@ export function AgentSessionPanel({ rootSession, subagents, selectedSessionId, r
     }
     if (error) setDeleteError(t("sidebar.deleteFailed", { error }));
   };
-  const sortedSubagents = useMemo(() => [...subagents].sort((a, b) => {
+  const sortedSubagents = useMemo(() => subagents.toSorted((a, b) => {
     const aRunning = runningSessionIds.has(a.id);
     const bRunning = runningSessionIds.has(b.id);
     if (aRunning !== bRunning) return aRunning ? -1 : 1;

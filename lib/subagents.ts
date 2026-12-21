@@ -1023,7 +1023,7 @@ export function settleOrphanedSubagentStatus(status: SubagentStatus): SubagentSt
 export function readSubagentRun(entries: readonly SessionEntry[], sessionId: string, sessionPath: string): SubagentRunInfo | null {
   const data = subagentMetadataData(entries);
   if (!data) return null;
-  const lifecycleEntry = [...entries].reverse().find((entry) =>
+  const lifecycleEntry = entries.findLast((entry) =>
     entry.type === "custom" && (entry.customType === SUBAGENT_RESULT_TYPE || entry.customType === SUBAGENT_STATUS_TYPE)
   );
   const resultEntry = lifecycleEntry?.type === "custom" && lifecycleEntry.customType === SUBAGENT_RESULT_TYPE

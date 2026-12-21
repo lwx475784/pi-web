@@ -635,7 +635,7 @@ export interface DebugPool {
 
 /** This page's sources against HTTP/1.1's six connections; other pages' streams are never counted here. */
 export function poolSlots(sources: readonly DebugTrackedEventSource[], protocol: string | null, chatSessionId: string | null): DebugPool {
-  const ordered = [...sources].sort((a, b) => a.createdAt - b.createdAt);
+  const ordered = sources.toSorted((a, b) => a.createdAt - b.createdAt);
   const all = ordered.map((source): DebugPoolSlot => ({
     id: source.id,
     kind: source.kind,
@@ -1018,7 +1018,7 @@ export function groupDebugSessions(
 
   const groups: DebugSessionGroup[] = ordered.map((project) => {
     const rows: DebugSessionRow[] = [];
-    for (const family of [...project.families].sort(byNewest).sort(currentFirst)) {
+    for (const family of project.families.toSorted(byNewest).sort(currentFirst)) {
       rows.push({
         id: family.root.id,
         depth: 0,
@@ -1027,7 +1027,7 @@ export function groupDebugSessions(
         current: family.root.id === currentId,
         placeholder: family.summary === null,
       });
-      const subagents = [...family.subagents].sort((a, b) => newestFirst(modifiedAt(a.info), modifiedAt(b.info)));
+      const subagents = family.subagents.toSorted((a, b) => newestFirst(modifiedAt(a.info), modifiedAt(b.info)));
       for (const { info, summary } of subagents) {
         rows.push({ id: info.id, depth: 1, info, summary, current: info.id === currentId, placeholder: false });
       }
@@ -1040,8 +1040,8 @@ export function groupDebugSessions(
     // By short id, then the full id: never the server's registry order, which moves a session to
     // the end each time its stream reconnects.
     const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-    const rows = [...unlisted]
-      .sort((a, b) => Number(b.sessionId === currentId) - Number(a.sessionId === currentId)
+    const rows = unlisted
+      .toSorted((a, b) => Number(b.sessionId === currentId) - Number(a.sessionId === currentId)
         || compareIds(shortDebugId(a.sessionId), shortDebugId(b.sessionId))
         || compareIds(a.sessionId, b.sessionId))
       .map((summary): DebugSessionRow => ({

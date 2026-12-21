@@ -136,7 +136,7 @@ function getPasses(): Map<string, Promise<CatalogRefreshResult>> {
 export function shareModelCatalogRefresh(
   options: CatalogRefreshOptions = {},
 ): Promise<CatalogRefreshResult> {
-  const key = options.providers ? [...options.providers].sort().join(",") : "";
+  const key = options.providers ? options.providers.toSorted().join(",") : "";
   const passes = getPasses();
   const running = passes.get(key);
   if (running) return running;

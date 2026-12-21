@@ -68,8 +68,8 @@ export function filterSessionEntries(
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   const inProject = (session: SessionInfo) => !!currentRoot && (session.projectRoot ?? session.cwd) === currentRoot;
   if (!terms.length) {
-    return [...sessions]
-      .sort((a, b) => Number(inProject(b)) - Number(inProject(a)) || b.modified.localeCompare(a.modified))
+    return sessions
+      .toSorted((a, b) => Number(inProject(b)) - Number(inProject(a)) || b.modified.localeCompare(a.modified))
       .slice(0, limit);
   }
   const scored = sessions

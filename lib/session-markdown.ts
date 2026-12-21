@@ -133,7 +133,7 @@ function omittedNote(count: number): string {
 /** Cut the given messages so their text fits `room` characters: the shortest
  *  first takes all it needs, the rest share what is left. */
 function cutToFit(rendered: string[], indexes: number[], room: number): void {
-  const shortestFirst = [...indexes].sort((a, b) => rendered[a].length - rendered[b].length);
+  const shortestFirst = indexes.toSorted((a, b) => rendered[a].length - rendered[b].length);
   shortestFirst.forEach((index, position) => {
     const share = Math.max(1, Math.floor(room / (shortestFirst.length - position)));
     rendered[index] = shortenText(rendered[index], share);

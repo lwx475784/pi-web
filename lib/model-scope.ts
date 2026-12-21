@@ -139,7 +139,7 @@ export async function resolveVisibleModels(
 export function orderSelectorModels(scope: ModelScopeResult): Model<Api>[] {
   if (scope.scopedModels.length > 0) return [...scope.visible];
   // Array.prototype.sort is stable: models of one provider keep their order.
-  return [...scope.visible].sort((a, b) => a.provider.localeCompare(b.provider));
+  return scope.visible.toSorted((a, b) => a.provider.localeCompare(b.provider));
 }
 
 /**
