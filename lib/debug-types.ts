@@ -253,7 +253,8 @@ export type DebugStreamCloseReason =
   | "rebuilt"
   | "deselected"
   | "stuck"
-  | "replaced";
+  | "replaced"
+  | "resume_probe";
 
 export interface DebugEventConnectionSnapshot {
   sessionId: string | null;

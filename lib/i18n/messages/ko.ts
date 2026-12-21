@@ -450,6 +450,7 @@ export const koLocale: LocalePlugin = {
     "debug.stream.close.deselected": "다른 세션으로 전환됨",
     "debug.stream.close.stuck": "연결 지연",
     "debug.stream.close.replaced": "새 스트림으로 교체됨",
+    "debug.stream.close.resumeProbe": "복귀 후 연결이 끊김",
     "debug.stream.watchdogArmed": "워치독 작동 중 · {time} 후 타임아웃",
     "debug.stream.wanted": "스트림 필요 상태",
     "debug.stream.released": "백그라운드에서 해제됨",

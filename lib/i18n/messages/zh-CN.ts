@@ -448,6 +448,7 @@ export const zhCNLocale: LocalePlugin = {
     "debug.stream.close.deselected": "切换到了其他会话",
     "debug.stream.close.stuck": "一直未连上",
     "debug.stream.close.replaced": "被新的 SSE 取代",
+    "debug.stream.close.resumeProbe": "切回时流已失联",
     "debug.stream.watchdogArmed": "已启用 · {time}无数据即判定无响应",
     "debug.stream.wanted": "页面需要",
     "debug.stream.released": "隐藏时释放",

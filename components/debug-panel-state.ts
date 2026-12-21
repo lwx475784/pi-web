@@ -115,6 +115,7 @@ export const DEBUG_CLOSE_REASON_KEYS: Record<DebugStreamCloseReason, MessageKey>
   deselected: "debug.stream.close.deselected",
   stuck: "debug.stream.close.stuck",
   replaced: "debug.stream.close.replaced",
+  resume_probe: "debug.stream.close.resumeProbe",
 };
 
 /**

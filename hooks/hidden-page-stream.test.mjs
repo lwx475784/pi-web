@@ -36,7 +36,9 @@ const setVisibility = (state) => {
 };
 
 async function setup() {
-  mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  // Date too: the resume probe and the connection's stale watchdog decide on
+  // Date.now(), which must advance with the ticks for those to be testable.
+  mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
   const sources = [];
   const requests = [];
   // What the lease reply (busy, awaitingInput, subagentsActive) and the session's
@@ -49,6 +51,8 @@ async function setup() {
     subagentsActive: false,
     state: { isStreaming: false, isPromptRunning: false },
     answer: "json",
+    // The agent-status read (reconcileAgentState): "json" | "offline" | "error" | "never".
+    statusAnswer: "json",
   };
   globalThis.EventSource = class {
     readyState = 0;
@@ -82,7 +86,16 @@ async function setup() {
       return json({ success: true, running: server.busy, awaitingInput: server.awaitingInput, subagentsActive: server.subagentsActive });
     }
     if (url === "/api/agent/s1" && init.body) return json({ success: true, data: null });
-    if (url === "/api/agent/s1") return json({ running: true, state: server.state });
+    if (url === "/api/agent/s1") {
+      if (server.statusAnswer === "offline") throw new TypeError("Failed to fetch");
+      if (server.statusAnswer === "error") return new Response("boom", { status: 500 });
+      if (server.statusAnswer === "never") {
+        return new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
+        });
+      }
+      return json({ running: true, state: server.state });
+    }
     return json({});
   };
   const ends = [];
@@ -554,6 +567,102 @@ test("the debug reader counts a reopen for activity apart from one for the page'
     snapshot = state.read();
     assert.equal(snapshot.reattached.count, 1, "the return of a page holding its stream reopens nothing");
     assert.equal(snapshot.reattached.lastReason, "activity");
+  } finally {
+    await teardown(state);
+  }
+});
+
+// useAgentSession's RECONCILE_STATUS_TIMEOUT_MS.
+const RECONCILE_STATUS_TIMEOUT_MS = 5_000;
+
+const startRun = async (state) => {
+  state.open()[0].emit({ type: "connected", sessionId: "s1", isStreaming: true });
+  await settle();
+  state.hook.flush();
+  assert.equal(state.hook.result.agentRunning, true);
+};
+
+test("a resumed page whose status read fails retries within seconds, not at the 15 s poll", async () => {
+  const state = await setup();
+  try {
+    await startRun(state);
+    // The run settled on the server while the page was away. Its first status
+    // read on the return goes out before the network is ready and fails.
+    const readsBefore = state.reads();
+    state.hide();
+    state.server.statusAnswer = "offline";
+    setVisibility("visible");
+    await settle();
+    state.hook.flush();
+    assert.equal(state.reads(), readsBefore, "the failed read loads nothing");
+    assert.equal(state.hook.result.agentRunning, true, "and settles nothing");
+
+    // The burst retries at 1 s; the network is back by then and the settled
+    // run's content loads — one second after the return, not fifteen.
+    state.server.statusAnswer = "json";
+    await state.tick(1_000);
+    await settle();
+    state.hook.flush();
+    assert.equal(state.hook.result.agentRunning, false, "the burst recovered the settlement");
+    assert.equal(state.reads(), readsBefore + 1, "and loaded the missed content");
+  } finally {
+    await teardown(state);
+  }
+});
+
+test("a status read that never answers is bounded, and its failure retries", async () => {
+  const state = await setup();
+  try {
+    await startRun(state);
+    const readsBefore = state.reads();
+    state.hide();
+    state.server.statusAnswer = "never";
+    setVisibility("visible");
+    await settle();
+    state.hook.flush();
+    // The request hangs: its bound ends it without settling anything.
+    await state.tick(RECONCILE_STATUS_TIMEOUT_MS);
+    await settle();
+    state.hook.flush();
+    assert.equal(state.hook.result.agentRunning, true, "an aborted read settles nothing");
+    assert.equal(state.reads(), readsBefore);
+
+    state.server.statusAnswer = "json";
+    await state.tick(1_000);
+    await settle();
+    state.hook.flush();
+    assert.equal(state.hook.result.agentRunning, false);
+    assert.equal(state.reads(), readsBefore + 1);
+  } finally {
+    await teardown(state);
+  }
+});
+
+test("a resumed page reopens a stream gone silent past a heartbeat and reads what it missed", async () => {
+  const state = await setup();
+  try {
+    await startRun(state);
+    // The socket dies with the frozen page: the browser holds it open, no
+    // event arrives, and the status reads fail too — nothing can settle the
+    // page while it is away.
+    state.server.statusAnswer = "offline";
+    state.hide();
+    await state.tick(60_000);
+    await settle();
+    state.hook.flush();
+    assert.equal(state.open().length, 1, "the browser still holds the dead socket");
+    assert.equal(state.hook.result.agentRunning, true);
+
+    const reads = state.reads();
+    setVisibility("visible");
+    await settle();
+    state.hook.flush();
+    assert.equal(state.sources.length, 2, "the return replaced the zombie stream");
+    assert.equal(state.open().length, 1);
+    assert.equal(state.reads(), reads + 1, "and read what the dead stream missed");
+    state.open()[0].emit({ type: "connected", sessionId: "s1", isStreaming: true });
+    await settle();
+    state.hook.flush();
   } finally {
     await teardown(state);
   }

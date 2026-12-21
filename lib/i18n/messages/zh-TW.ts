@@ -448,6 +448,7 @@ export const zhTWLocale: LocalePlugin = {
     "debug.stream.close.deselected": "切換到了其他工作階段",
     "debug.stream.close.stuck": "一直未連上",
     "debug.stream.close.replaced": "被新的 SSE 取代",
+    "debug.stream.close.resumeProbe": "切回時流已失聯",
     "debug.stream.watchdogArmed": "已啟用 · {time}無資料即判定無回應",
     "debug.stream.wanted": "頁面需要",
     "debug.stream.released": "隱藏時釋放",

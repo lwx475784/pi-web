@@ -26,6 +26,11 @@ const EVENT_STREAM_RECONNECT_DELAY_MS = 1_000;
 const SESSION_LEASE_RENEW_INTERVAL_MS = 30_000;
 // A ready stream silent for two and a half heartbeats is dead (AgentEventConnection reconnects).
 const EVENT_STREAM_STALE_MS = AGENT_EVENT_HEARTBEAT_MS * 2.5;
+// Coming back visible, a stream silent for longer than one heartbeat plus
+// margin is treated as dead even while the browser still reports it open: a
+// socket that died with the frozen page raises no error event, and the stale
+// watchdog above would wait 75 s to notice.
+const RESUME_STALE_PROBE_MS = AGENT_EVENT_HEARTBEAT_MS * 1.5;
 type SessionLeaseOutcome = SessionLeaseReply | "unanswered" | null;
 
 function sessionLeaseUrl(sid: string): string {
@@ -379,6 +384,28 @@ export function useSessionEventStream(options: UseSessionEventStreamOptions) {
     callbacksRef.current.onReattached(sid);
   }, [endedSessionRef, maintainEventsConnected, sessionHookMountedRef, sessionIdRef, sessionPropIdRef]);
 
+  // Reopen a stream that came back visible silent past RESUME_STALE_PROBE_MS:
+  // the browser may hold the frozen page's dead socket as open, and only data
+  // freshness proves a stream live. close() clears the connection's
+  // lostSessionId, so the missed-content read is asked for directly, as in
+  // reattachEventStream — the connection's own onResumed will not fire.
+  const probeResumedStream = useCallback((sid: string) => {
+    const connection = eventConnectionRef.current;
+    if (
+      !connection
+      || !sessionHookMountedRef.current
+      || sessionIdRef.current !== sid
+      || sessionPropIdRef.current !== sid
+    ) return;
+    const snapshot = connection.snapshot?.();
+    if (!snapshot || snapshot.sessionId !== sid || snapshot.state !== "connected") return;
+    const lastSeenAt = snapshot.lastSeenAt ?? snapshot.openedAt;
+    if (lastSeenAt === null || Date.now() - lastSeenAt <= RESUME_STALE_PROBE_MS) return;
+    closeEvents("resume_probe");
+    maintainEventsConnected(sid);
+    callbacksRef.current.onReattached(sid);
+  }, [closeEvents, maintainEventsConnected, sessionHookMountedRef, sessionIdRef, sessionPropIdRef]);
+
   // The page keeps its selected session alive with a lease renewal every
   // SESSION_LEASE_RENEW_INTERVAL_MS, each one resetting the session's idle
   // countdown, whether or not it holds the event stream: a hidden page lets go
@@ -403,6 +430,9 @@ export function useSessionEventStream(options: UseSessionEventStreamOptions) {
     const onVisibilityChange = () => {
       if (document.visibilityState !== "visible") return;
       reattachEventStream(sid, "visible");
+      // A stream the browser still holds open may have died with the frozen
+      // page: probe its data freshness and reopen a stale one at once.
+      probeResumedStream(sid);
       // A frozen background page renewed nothing; coming back renews at once.
       void renew();
     };
@@ -413,7 +443,7 @@ export function useSessionEventStream(options: UseSessionEventStreamOptions) {
       leaseDebug.renewStartedAt = null;
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [reattachEventStream, requestLease, selectedSessionId]);
+  }, [probeResumedStream, reattachEventStream, requestLease, selectedSessionId]);
 
   // The debug panel's view of this page's stream and lease, read on its own
   // clock. Refs and plain copies only: it requests, opens, arms and renders nothing.

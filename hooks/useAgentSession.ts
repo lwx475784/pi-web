@@ -252,6 +252,15 @@ const PROMPT_SETTLE_INITIAL_DELAY_MS = 800;
 const PROMPT_SETTLE_POLL_MS = 600;
 const PROMPT_SETTLE_MAX_MS = 20_000;
 const AGENT_STATE_RECONCILE_MS = 15_000;
+// A status read that failed on the page's return retries on a short burst: a
+// phone resuming from the background often issues its first request before its
+// network is ready, and the 15 s poll alone leaves a settled run's content
+// stale for up to that long. The poll stays the last resort once the burst is
+// spent.
+const RECONCILE_RETRY_DELAYS_MS = [1_000, 3_000, 7_000];
+// Bound on the status read itself: a request that hangs — a resume whose
+// connection black-holes — must fail into the burst, not sit until the poll.
+const RECONCILE_STATUS_TIMEOUT_MS = 5_000;
 const BASH_STATE_RECONCILE_MS = 1_000;
 // This page's id, the `?holder=` of its event streams: lib/page-debug.ts.
 export { peekPageId };
@@ -1301,18 +1310,25 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
   // agent_end never arrives and the UI stays in streaming state forever.
   // If the server reports idle while we still think it's running, finish
   // through the same settlement path used by non-streaming prompts.
-  const reconcileAgentState = useCallback(async (sid: string) => {
-    if (!agentRunningRef.current || sessionIdRef.current !== sid) return;
+  // Resolves true when the status read failed and a short burst retry is
+  // warranted (RECONCILE_RETRY_DELAYS_MS in the recovery effect); false when
+  // it succeeded, found nothing to do, or a newer run owns the next read.
+  const reconcileAgentState = useCallback(async (sid: string): Promise<boolean> => {
+    if (!agentRunningRef.current || sessionIdRef.current !== sid) return false;
     const runId = promptRunIdRef.current;
     const usageRequestId = ++contextUsageRequestIdRef.current;
+    // Bound the read: a request that hangs must fail into the burst rather
+    // than sit until the 15 s poll.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), RECONCILE_STATUS_TIMEOUT_MS);
     try {
-      const res = await fetch(agentStatusUrl(sid));
-      if (!res.ok) return;
+      const res = await fetch(agentStatusUrl(sid), { signal: controller.signal });
+      if (!res.ok) return true;
       const data = await res.json() as { running?: boolean; state?: AgentStateResponse };
       // A slow response can straddle a run boundary (previous run finished
       // and the user already started the next one while this request was in
       // flight) — everything in it is stale, drop it.
-      if (sessionIdRef.current !== sid || promptRunIdRef.current !== runId) return;
+      if (sessionIdRef.current !== sid || promptRunIdRef.current !== runId) return false;
       const state = data.state;
       applyLiveUsage(state, sid, runId, usageRequestId);
       syncLiveModel(state);
@@ -1327,9 +1343,9 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
       if (busy) {
         sdkAgentActiveRef.current = Boolean(state.isStreaming);
         rpcPromptPendingRef.current = Boolean(state.isPromptRunning);
-        return;
+        return false;
       }
-      if (!agentRunningRef.current) return;
+      if (!agentRunningRef.current) return false;
       if (state) {
         applyExtensionDisplays(state);
         // The poll leaves the prompt out: read the one the run ended with once, as agent_end does.
@@ -1342,21 +1358,45 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
           .catch(() => {});
       }
       await finishPromptWithoutStream(sid, runId);
+      return false;
     } catch {
-      // Network still down — the next poll / visibility / online tick retries.
+      // Network still down — the burst retries at once; the 15 s poll stays
+      // the last resort after it is spent.
+      return true;
+    } finally {
+      clearTimeout(timeout);
     }
   }, [applyExtensionDisplays, applyLiveUsage, finishPromptWithoutStream, syncLiveModel]);
 
   // Recovery net for missed SSE events: while the agent is running, verify
   // against the server periodically and whenever the tab returns to the
-  // foreground or the network comes back.
+  // foreground or the network comes back. A failed read retries on a short
+  // burst: the first request after a resume often goes out before the network
+  // is ready, and the 15 s poll alone leaves a settled run's content stale
+  // for up to that long.
   useEffect(() => {
     if (!agentRunning) return;
+    let disposed = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
     const reconcile = () => {
       // Read the ref on every tick: for brand-new sessions the id is
       // assigned only after ensure_session returns.
       const sid = sessionIdRef.current;
-      if (sid) void reconcileAgentState(sid);
+      if (!sid) return;
+      void reconcileAgentState(sid).then((failed) => {
+        if (disposed || !failed || !agentRunningRef.current) {
+          attempt = 0;
+          return;
+        }
+        if (retryTimer !== null || attempt >= RECONCILE_RETRY_DELAYS_MS.length) return;
+        const delay = RECONCILE_RETRY_DELAYS_MS[attempt];
+        attempt += 1;
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          reconcile();
+        }, delay);
+      });
     };
     const onVisible = () => {
       if (document.visibilityState === "visible") reconcile();
@@ -1365,6 +1405,8 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", reconcile);
     return () => {
+      disposed = true;
+      if (retryTimer !== null) clearTimeout(retryTimer);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", reconcile);

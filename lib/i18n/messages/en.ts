@@ -449,6 +449,7 @@ export const enMessages = {
   "debug.stream.close.deselected": "another session shown",
   "debug.stream.close.stuck": "stuck connecting",
   "debug.stream.close.replaced": "replaced by a new stream",
+  "debug.stream.close.resumeProbe": "stale after resuming",
   "debug.stream.watchdogArmed": "armed · stale after {time}",
   "debug.stream.wanted": "Page wants it",
   "debug.stream.released": "Released while hidden",

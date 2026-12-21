@@ -448,6 +448,7 @@ export const ruLocale: LocalePlugin = {
     "debug.stream.close.deselected": "показан другой сеанс",
     "debug.stream.close.stuck": "застрял при подключении",
     "debug.stream.close.replaced": "заменён новым потоком",
+    "debug.stream.close.resumeProbe": "устарел после возврата",
     "debug.stream.watchdogArmed": "взведён · устареет через {time}",
     "debug.stream.wanted": "Страница запрашивает",
     "debug.stream.released": "Освобождён, пока скрыт",
