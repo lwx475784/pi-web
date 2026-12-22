@@ -21,6 +21,10 @@ interface Props {
   /** Turns of the branch the server has not sent yet: numbers continue from it (#791). */
   turnsBefore: number;
   turnAnchors: readonly boolean[];
+  /** Load the next batch of older turns, keeping the panel open. */
+  onLoadEarlier?: () => void;
+  /** The list's scroll position, px from its top. */
+  onHistoryActivity?: (position: number, time: number) => void;
 }
 
 /**
@@ -37,6 +41,8 @@ export const MobileMinimap = memo(function MobileMinimap({
   onRevealHistory,
   turnsBefore,
   turnAnchors,
+  onLoadEarlier,
+  onHistoryActivity,
 }: Props) {
   const { t } = useI18n();
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
@@ -110,17 +116,18 @@ export const MobileMinimap = memo(function MobileMinimap({
           </svg>
         </button>
       </div>
-      <div ref={bodyRef} className={styles.body}>
+      <div
+        ref={bodyRef}
+        className={styles.body}
+        onScroll={(event) => onHistoryActivity?.(event.currentTarget.scrollTop, performance.now())}
+      >
         <ChatMinimapTurnsList
           touch
           nodes={allNodes}
           turnsBefore={turnsBefore}
           activeIndex={activeIndex}
           emptyLabel={t("chatMinimap.empty")}
-          onEarlier={() => {
-            scrollContainer.current?.scrollTo({ top: 0, behavior: "smooth" });
-            onClose();
-          }}
+          onEarlier={() => onLoadEarlier?.()}
           onSelectTurn={(node) => {
             scrollToNode(node, "smooth");
             onClose();

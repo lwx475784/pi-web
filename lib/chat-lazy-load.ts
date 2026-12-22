@@ -109,6 +109,9 @@ export interface HistorySentinelState {
   sessionId: () => string | null | undefined;
   setVisibleCount: (update: (current: number) => number) => void;
   loadOlderPage: (sessionId: string, before: string) => Promise<unknown>;
+  /** Turn-sized load owning its own in-flight guard and chaining: replaces the
+   * `loadingOlderRef` handling below when present. */
+  requestOlderPage?: (sessionId: string, before: string) => Promise<unknown>;
 }
 
 /** The sentinel's IntersectionObserver report: widen the window, or load the next page of older messages. */
@@ -133,6 +136,13 @@ export function onHistorySentinel(entries: readonly { isIntersecting: boolean }[
   if (!oldestId || oldestId === state.requestedCursorRef.current) return;
   const sid = state.sessionId();
   if (!sid) return;
+  if (state.requestOlderPage) {
+    // The caller sizes the load in turns and chains while the reader keeps
+    // moving up; it keeps the scroll distance itself.
+    prevScrollDistanceRef.current = captureScrollDistance(container.scrollHeight, container.scrollTop);
+    void state.requestOlderPage(sid, oldestId);
+    return;
+  }
   loadingOlderRef.current = true;
   prevScrollDistanceRef.current = captureScrollDistance(container.scrollHeight, container.scrollTop);
   void state.loadOlderPage(sid, oldestId).finally(() => {

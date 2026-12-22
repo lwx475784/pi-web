@@ -24,6 +24,18 @@ _Avoid_: Rewrite, polish
 A background suggestion of the user's next sentences, shown as hold-to-send chips below the last reply after a turn ends. Distinct from the composer's file and command completion, which predicts tokens, not sentences.
 _Avoid_: Autocomplete, completion
 
+**Turn**:
+One user prompt and everything the agent does in response, up to the next user prompt. A **Turn** opens at its anchor: a user message, or a message that started a run on its own.
+_Avoid_: Round, exchange, message
+
+**ChatMinimap**:
+The contents rail beside the transcript: one node per loaded **Turn**, numbered from the branch's first turn, letting the reader jump to any loaded turn.
+_Avoid_: Outline, scrollbar, index
+
+**History Page**:
+A batch of older **Turn**s loaded at once when the reader moves toward the start of the transcript. A page never splits a **Turn**.
+_Avoid_: Batch, chunk, page size
+
 **Work Process Level**:
 The per-browser reading setting that decides how much of a turn's process the transcript shows: **Simple** hides it, **Standard** folds it into Process details, **Detailed** gives every step its own row. The three levels are 简洁 / 标准 / 详细 (Simple / Standard / Detailed).
 _Avoid_: Agent steps, Timeline level, chat detail

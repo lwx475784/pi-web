@@ -789,6 +789,8 @@ export interface BuildSessionContextOptions {
   deferToolResultImages?: boolean;
   deferUploads?: boolean;
   tail?: number;
+  /** Page by whole turns instead of `tail` visible entries: the last `turns` turn anchors, boundaries never split. Wins over `tail` when set. */
+  turns?: number;
   excludeLeaf?: boolean;
   /** Session id used to build lazy URLs for historical images. */
   sessionId?: string;
@@ -799,13 +801,15 @@ export function buildSessionContext(
   leafId?: string | null,
   options: BuildSessionContextOptions = {},
 ): SessionContext {
-  const { tail, excludeLeaf } = options;
+  const { tail, turns, excludeLeaf } = options;
   // History pages retain the original branch order, including compacted messages.
   // SDK context filtering can drop a page's messages when firstKeptEntryId is outside it.
-  const sliced = leafId === null ? [] : sliceActiveBranch(
-    entries, leafId ?? null, tail && tail > 0 ? tail : entries.length, excludeLeaf,
-  );
-  const hasMore = Boolean(tail && tail > 0 && sliced[0]?.parentId);
+  const sliced = leafId === null ? [] : turns && turns > 0
+    ? sliceActiveBranchByTurns(entries, leafId ?? null, turns, excludeLeaf)
+    : sliceActiveBranch(
+      entries, leafId ?? null, tail && tail > 0 ? tail : entries.length, excludeLeaf,
+    );
+  const hasMore = Boolean((turns && turns > 0 ? turns > 0 : tail && tail > 0) && sliced[0]?.parentId);
   const turnsBefore = hasMore ? countTurnsBefore(entries, sliced) : 0;
 
   // Convert messages and their IDs together to keep fork/navigation targets aligned.
@@ -935,6 +939,43 @@ export function sliceActiveBranch(
   }
   chain.reverse();
   return chain;
+}
+
+/**
+ * The last `turns` turns of the branch down from `leafId`, whole: the page
+ * starts at the `turns`-th turn anchor counting back from the newest, so a
+ * turn is never split across pages (unlike `tail`, which counts visible
+ * entries). With `excludeLeaf` the chain stops at `leafId`'s parent, as with
+ * `sliceActiveBranch`. Anchors come from `getTurnAnchors()` over the whole
+ * branch, so an extension-opened turn is a boundary here too.
+ */
+export function sliceActiveBranchByTurns(
+  entries: readonly SessionEntry[],
+  leafId: string | null,
+  turns: number,
+  excludeLeaf = false,
+): readonly SessionEntry[] {
+  if (turns <= 0) return entries;
+  const branch = sliceActiveBranch(entries, leafId, entries.length, excludeLeaf);
+  if (branch.length === 0) return branch;
+  const shapes: TurnAnchorMessage[] = [];
+  const shapeEntryIndex: number[] = [];
+  branch.forEach((entry, index) => {
+    const shape = turnAnchorShape(entry);
+    if (shape) {
+      shapes.push(shape);
+      shapeEntryIndex.push(index);
+    }
+  });
+  if (shapes.length === 0) return branch;
+  const anchors = getTurnAnchors(shapes);
+  let seen = 0;
+  for (let i = shapes.length - 1; i >= 0; i--) {
+    if (!anchors[i]) continue;
+    seen += 1;
+    if (seen === turns) return branch.slice(shapeEntryIndex[i]);
+  }
+  return branch;
 }
 function parseEntryTimestamp(timestamp: string): number | undefined {
   const parsed = Date.parse(timestamp);

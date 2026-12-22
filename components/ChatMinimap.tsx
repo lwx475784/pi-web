@@ -28,6 +28,12 @@ interface Props {
   turnsBefore: number;
   /** ChatWindow's getTurnAnchors() over `messages`: the minimap groups and reads refs as it renders. */
   turnAnchors: readonly boolean[];
+  /** Load the next batch of older turns, keeping the chat viewport put. */
+  onLoadEarlier?: () => void;
+  /** Pointer Y along the rail and the first node's Y, px from the rail's top. */
+  onRailActivity?: (pointerY: number, firstNodeY: number, nodeGap: number, time: number) => void;
+  /** Cumulative upward wheel travel in px along the rail. */
+  onRailWheel?: (upPx: number, time: number) => void;
 }
 
 const MINIMAP_WIDTH = 36;
@@ -331,6 +337,9 @@ export const ChatMinimap = memo(function ChatMinimap({
   onRevealHistory,
   turnsBefore,
   turnAnchors,
+  onLoadEarlier,
+  onRailActivity,
+  onRailWheel,
 }: Props) {
   const { t } = useI18n();
   const {
@@ -353,6 +362,7 @@ export const ChatMinimap = memo(function ChatMinimap({
   const [locked, setLocked] = useState(loadMinimapPreviewLocked);
   const [mouseYRatio, setMouseYRatio] = useState<number | null>(null);
   const draggingRef = useRef(false);
+  const railWheelUpRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const nodeLayoutRef = useRef<NodeLayout>({
     nodes: [],
@@ -440,6 +450,12 @@ export const ChatMinimap = memo(function ChatMinimap({
     const rect = event.currentTarget.getBoundingClientRect();
     const pointerRatio = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
     setMouseYRatio(pointerRatio);
+    const firstNodeY = positionedNodes.length > 0
+      ? positionedNodes[0].topRatio * rect.height
+      : MINIMAP_PADDING;
+    const reportActivity = (clientY: number) => {
+      onRailActivity?.(clientY - rect.top, firstNodeY, nodeGap, performance.now());
+    };
     const jumpToPointer = (clientY: number, behavior: ScrollBehavior) => {
       const ratio = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
       const node = findNearestNode(ratio);
@@ -451,13 +467,15 @@ export const ChatMinimap = memo(function ChatMinimap({
     // With no loaded turn, the rail's only target is the earlier turns, even
     // while a locked preview stays closed (#2157).
     if (allNodes.length === 0) {
-      if (turnsBefore > 0) scrollContainer.current?.scrollTo({ top: 0, behavior: "smooth" });
+      if (turnsBefore > 0) onLoadEarlier?.();
       draggingRef.current = false;
       return;
     }
+    reportActivity(event.clientY);
     jumpToPointer(event.clientY, "smooth");
     const onMove = (moveEvent: MouseEvent) => {
       if (!draggingRef.current) return;
+      reportActivity(moveEvent.clientY);
       jumpToPointer(moveEvent.clientY, "auto");
     };
     const onUp = () => {
@@ -467,7 +485,7 @@ export const ChatMinimap = memo(function ChatMinimap({
     };
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
-  }, [allNodes.length, findNearestNode, scrollContainer, scrollToNode, showPreview, turnsBefore, visible]);
+  }, [allNodes.length, findNearestNode, nodeGap, onLoadEarlier, onRailActivity, positionedNodes, scrollToNode, showPreview, turnsBefore, visible]);
 
   const nearestNode = mouseYRatio === null ? null : findNearestNode(mouseYRatio);
   const nearestNodeIndex = nearestNode?.index ?? null;
@@ -497,6 +515,13 @@ export const ChatMinimap = memo(function ChatMinimap({
       onMouseDown={handleMouseDown}
       onMouseEnter={showPreview}
       onMouseLeave={schedulePreviewHide}
+      onWheel={(event) => {
+        // Upward wheel travel over the rail asks for older turns; the
+        // cumulative travel is what the speed is measured from.
+        if (!onRailWheel || event.deltaY >= 0) return;
+        railWheelUpRef.current += -event.deltaY;
+        onRailWheel(railWheelUpRef.current, performance.now());
+      }}
       onMouseMove={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
         setMouseYRatio((event.clientY - rect.top) / rect.height);
@@ -606,7 +631,7 @@ export const ChatMinimap = memo(function ChatMinimap({
             turnsBefore={turnsBefore}
             activeIndex={nearestNodeIndex}
             // The chat's top sentinel pages the older history in.
-            onEarlier={() => scrollContainer.current?.scrollTo({ top: 0, behavior: "smooth" })}
+            onEarlier={() => onLoadEarlier?.()}
             onSelectTurn={(node) => scrollToNode(node, "smooth")}
             onSelectAssistant={(node, assistantIndex) => scrollToAssistant(node, assistantIndex)}
             onSelectHeading={(node, assistantIndex, headingIndex) => (

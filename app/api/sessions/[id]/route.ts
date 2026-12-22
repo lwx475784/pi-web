@@ -63,6 +63,9 @@ export async function GET(
     const deferToolResultImages = searchParams.has("deferMedia");
     const rawTail = Number(searchParams.get("tail"));
     const tail = Number.isFinite(rawTail) && rawTail > 0 ? Math.min(rawTail, 1000) : 50;
+    // `turns` pages the initial read by whole turns instead of visible entries.
+    const rawTurns = Number(searchParams.get("turns"));
+    const turns = Number.isFinite(rawTurns) && rawTurns > 0 ? Math.min(rawTurns, 1000) : undefined;
     // pi's notices.* (#1265): cache, cost and provider notices on the messages they follow.
     const transcriptNotices = readSessionTranscriptNotices({
       entries: entries,
@@ -75,6 +78,7 @@ export async function GET(
       deferToolResultImages,
       deferUploads: searchParams.get("deferUploads") === "1",
       tail,
+      turns,
       sessionId: id,
     }), transcriptNotices);
     perf?.span("context");

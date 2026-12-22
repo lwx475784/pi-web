@@ -17,6 +17,10 @@ export async function GET(
   // re-fetching the whole active branch.
   const rawTail = Number(url.searchParams.get("tail"));
   const tail = Number.isFinite(rawTail) && rawTail > 0 ? Math.min(rawTail, 1000) : 50;
+  // `turns` pages by whole turns instead of visible entries and wins over
+  // `tail` when present; the initial read and history prefetch ask for it.
+  const rawTurns = Number(url.searchParams.get("turns"));
+  const turns = Number.isFinite(rawTurns) && rawTurns > 0 ? Math.min(rawTurns, 1000) : undefined;
   const before = url.searchParams.get("before") ?? undefined;
 
   try {
@@ -43,11 +47,12 @@ export async function GET(
       deferToolResultImages,
       deferUploads: url.searchParams.get("deferUploads") === "1",
       tail,
+      turns,
       excludeLeaf: Boolean(before),
       sessionId: id,
     }), transcriptNotices);
 
-    return NextResponse.json({ context, tail, before: before ?? null, leafId: branchLeafId });
+    return NextResponse.json({ context, tail, turns: turns ?? null, before: before ?? null, leafId: branchLeafId });
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });
   }

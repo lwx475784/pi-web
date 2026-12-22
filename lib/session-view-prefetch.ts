@@ -4,6 +4,7 @@
 // session stays on screen while the read runs, at most SELECT_WAIT_MS.
 
 import { peekSessionViewSnapshot, setSessionViewSnapshot, type SessionViewSnapshot } from "./session-view-cache";
+import { INITIAL_HISTORY_TURNS } from "./history-prefetch";
 import type { AgentMessage } from "./types";
 
 /** Longest a pick keeps the old session on screen while its view is read. */
@@ -32,7 +33,7 @@ export interface SessionViewRead {
 
 /** The read the chat makes when it opens a session; `force` also checks the file for appends. */
 export function sessionViewReadUrl(sessionId: string, force = false): string {
-  const params = new URLSearchParams({ deferThinking: "1", deferMedia: "1", deferUploads: "1", tree: "summary" });
+  const params = new URLSearchParams({ deferThinking: "1", deferMedia: "1", deferUploads: "1", tree: "summary", turns: String(INITIAL_HISTORY_TURNS) });
   if (force) params.set("force", "1");
   return `/api/sessions/${encodeURIComponent(sessionId)}?${params}`;
 }

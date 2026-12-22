@@ -77,6 +77,25 @@ test("a report before the next cursor renders does not fetch the landed page aga
   assert.deepEqual(cursors(chat.calls), ["older", "oldest"]);
 });
 
+test("with a turn-sized requestOlderPage, the sentinel hands the cursor over and keeps its own guard out", async () => {
+  const requested = [];
+  const loadingOlderRef = { current: false };
+  onHistorySentinel([{ isIntersecting: true }], {
+    container: { scrollHeight: 4000, scrollTop: 0 },
+    loadingOlderRef,
+    prevScrollDistanceRef: { current: null },
+    requestedCursorRef: { current: null },
+    hasEarlierMessages: true,
+    historyCursor: "older",
+    sessionId: () => "a",
+    setVisibleCount: () => {},
+    loadOlderPage: async () => { throw new Error("legacy path must not run"); },
+    requestOlderPage: async (sid, before) => { requested.push([sid, before]); },
+  });
+  assert.deepEqual(requested, [["a", "older"]]);
+  assert.equal(loadingOlderRef.current, false);
+});
+
 test("a page that did not land, or a cursor a reload brought back, is fetched again", async () => {
   const failed = mount({ hasEarlierMessages: true, landed: false });
   await failed.reachTop();

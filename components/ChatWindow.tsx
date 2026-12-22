@@ -94,6 +94,14 @@ import {
   restoreScrollTop,
   VISIBLE_PAGE_SIZE,
 } from "@/lib/chat-lazy-load";
+import {
+  HISTORY_BATCH_BASE,
+  HistoryVelocityTracker,
+  historyBatchForVelocity,
+  isHistorySpeedAtLeastMid,
+  prefetchLeadPx,
+  type HistorySurface,
+} from "@/lib/history-prefetch";
 import { errorMessage } from "@/lib/errors";
 import { WebCardContext, type WebCardContextValue } from "@/components/web-card-context";
 import { useWebCards } from "@/hooks/useWebCards";
@@ -609,7 +617,9 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   // --- Lazy-load historical messages ---
   // Only render the last N messages initially. When the user scrolls to the
   // top, load another page while keeping the scroll position stable.
-  const [visibleCount, setVisibleCount] = useState(VISIBLE_PAGE_SIZE);
+  // Starts at 0: the layout effect below raises it to every loaded row before
+  // paint, so a 10-turn first page always shows whole even past 50 rows.
+  const [visibleCount, setVisibleCount] = useState(0);
   // State, not a ref: the sentinel can appear with nothing else changing (a
   // finished turn regrouped into more rows), and must get an observer then.
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
@@ -635,9 +645,50 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   // The cursor of the older page asked for last, kept until the next cursor
   // renders (loadOlderHistoryPage() in lib/chat-lazy-load.ts).
   const requestedCursorRef = useRef<string | null>(null);
-  const loadOlderPage = useCallback((sid: string, before: string, options?: { tail?: number; signal?: AbortSignal }) => (
+  const loadOlderPage = useCallback((sid: string, before: string, options?: { tail?: number; turns?: number; signal?: AbortSignal }) => (
     loadOlderHistoryPage(requestedCursorRef, before, () => loadContext(sid, activeLeafId, before, options))
   ), [activeLeafId, loadContext]);
+  // Older history loads by whole turns, sized by how fast the reader moves
+  // toward the top: slow 5, mid 10, fast 25. A finished load chains the
+  // next one while the surface that asked for it is still moving up at mid
+  // pace or faster; a failure, a slowdown, a downward move, or the start of
+  // the branch stops the chain. The chat viewport stays put: the load
+  // captures the distance from the bottom and the layout effect below
+  // restores it.
+  const historyVelocityRef = useRef(new HistoryVelocityTracker());
+  const loadOlderTurns = useCallback(async (before: string, turns: number, surface: HistorySurface): Promise<boolean> => {
+    if (!before || loadingOlderRef.current) return false;
+    const sid = session?.id ?? sessionIdRef.current;
+    if (!sid) return false;
+    loadingOlderRef.current = true;
+    const container = scrollContainerRef.current;
+    if (container) prevScrollDistanceRef.current = captureScrollDistance(container.scrollHeight, container.scrollTop);
+    let context: { oldestEntryId?: string | null; hasMore?: boolean } | undefined;
+    try {
+      context = await loadOlderPage(sid, before, { turns }) as typeof context;
+    } catch {
+      context = undefined;
+    } finally {
+      loadingOlderRef.current = false;
+    }
+    if (!context) {
+      // Nothing landed: wait for new movement instead of hammering the server.
+      historyVelocityRef.current.reset();
+      return false;
+    }
+    if (context.hasMore && context.oldestEntryId) {
+      const speed = historyVelocityRef.current.speed(surface, performance.now());
+      if (isHistorySpeedAtLeastMid(surface, speed)) {
+        return loadOlderTurns(context.oldestEntryId, historyBatchForVelocity(surface, speed), surface);
+      }
+    }
+    return true;
+  }, [loadOlderPage, scrollContainerRef, session?.id, sessionIdRef]);
+  /** A minimap asking for older turns: load the base batch, viewport untouched. */
+  const loadEarlierForMinimap = useCallback(() => {
+    const { historyCursor, hasEarlierMessages } = searchHistoryRef.current;
+    if (hasEarlierMessages && historyCursor) void loadOlderTurns(historyCursor, HISTORY_BATCH_BASE, "chat");
+  }, [loadOlderTurns]);
   useEffect(() => {
     forgetRequestedCursor(requestedCursorRef, historyCursor);
   }, [historyCursor]);
@@ -805,12 +856,17 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
         sessionId: () => session?.id ?? sessionIdRef.current,
         setVisibleCount,
         loadOlderPage,
+        requestOlderPage: (sid, before) => loadOlderTurns(
+          before,
+          historyBatchForVelocity("chat", historyVelocityRef.current.speed("chat", performance.now())),
+          "chat",
+        ).then(() => undefined),
       }),
       { root: container, threshold: 0 }
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [sentinel, visibleCount, historyCursor, hasEarlierMessages, session, loadOlderPage, sessionIdRef, scrollContainerRef]);
+  }, [sentinel, visibleCount, historyCursor, hasEarlierMessages, session, loadOlderPage, loadOlderTurns, sessionIdRef, scrollContainerRef]);
 
   // Keep the rendered window at least as large as what's loaded, so prepended
   // (older) pages stay visible instead of being sliced off the top. A layout
@@ -831,6 +887,69 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     prevScrollDistanceRef.current = null;
   }, [visibleCount, scrollContainerRef]);
 
+  // Chat scrolling toward the top samples the upward speed and prefetches
+  // the next turn batch while the reader is still moving up at mid pace,
+  // before the sentinel is reached; the sentinel itself then takes over.
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container || !sentinel) return;
+    const onScroll = () => {
+      const speed = historyVelocityRef.current.push("chat", container.scrollTop, performance.now());
+      const { historyCursor, hasEarlierMessages } = searchHistoryRef.current;
+      if (
+        container.scrollTop <= prefetchLeadPx("chat")
+        && isHistorySpeedAtLeastMid("chat", speed)
+        && hasEarlierMessages
+        && historyCursor
+        && !loadingOlderRef.current
+      ) {
+        void loadOlderTurns(historyCursor, historyBatchForVelocity("chat", speed), "chat");
+      }
+    };
+    container.addEventListener("scroll", onScroll, { passive: true });
+    return () => container.removeEventListener("scroll", onScroll);
+  }, [loadOlderTurns, scrollContainerRef, sentinel]);
+  // Rail pointer and wheel activity: same velocity rules on the minimap's
+  // own scale. The rail loads without moving the chat viewport.
+  const handleRailActivity = useCallback((pointerY: number, firstNodeY: number, nodeGap: number, time: number) => {
+    const speed = historyVelocityRef.current.push("rail", pointerY, time);
+    const { historyCursor, hasEarlierMessages } = searchHistoryRef.current;
+    if (
+      pointerY <= firstNodeY + prefetchLeadPx("rail", nodeGap)
+      && isHistorySpeedAtLeastMid("rail", speed)
+      && hasEarlierMessages
+      && historyCursor
+      && !loadingOlderRef.current
+    ) {
+      void loadOlderTurns(historyCursor, historyBatchForVelocity("rail", speed), "rail");
+    }
+  }, [loadOlderTurns]);
+  const lastRailWheelRef = useRef<{ time: number; up: number } | null>(null);
+  const handleRailWheel = useCallback((upPx: number, time: number) => {
+    const previous = lastRailWheelRef.current;
+    lastRailWheelRef.current = { time, up: upPx };
+    if (!previous || time <= previous.time) return;
+    const speed = ((upPx - previous.up) / (time - previous.time)) * 1000;
+    const { historyCursor, hasEarlierMessages } = searchHistoryRef.current;
+    if (isHistorySpeedAtLeastMid("rail", speed) && hasEarlierMessages && historyCursor && !loadingOlderRef.current) {
+      void loadOlderTurns(historyCursor, historyBatchForVelocity("rail", speed), "rail");
+    }
+  }, [loadOlderTurns]);
+  // The phone list's own scrolling: mid pace or faster inside its lead loads
+  // the next batch and the panel stays open.
+  const handleMobileHistoryActivity = useCallback((position: number, time: number) => {
+    const speed = historyVelocityRef.current.push("mobile", position, time);
+    const { historyCursor, hasEarlierMessages } = searchHistoryRef.current;
+    if (
+      position <= prefetchLeadPx("mobile")
+      && isHistorySpeedAtLeastMid("mobile", speed)
+      && hasEarlierMessages
+      && historyCursor
+      && !loadingOlderRef.current
+    ) {
+      void loadOlderTurns(historyCursor, historyBatchForVelocity("mobile", speed), "mobile");
+    }
+  }, [loadOlderTurns]);
   // While a page is in flight, follow the reader's own scrolling: re-capture
   // the distance from the bottom, so the restore above holds what they are
   // reading now, not the row that was at the top when the sentinel showed. Keyed
@@ -1771,6 +1890,9 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               onRevealHistory={revealHistoryForMinimap}
               turnsBefore={earlierTurnCount}
               turnAnchors={turnAnchors}
+              onLoadEarlier={loadEarlierForMinimap}
+              onRailActivity={handleRailActivity}
+              onRailWheel={handleRailWheel}
             />
           )}
         </div>
@@ -1787,6 +1909,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           onRevealHistory={revealHistoryForMinimap}
           turnsBefore={earlierTurnCount}
           turnAnchors={turnAnchors}
+          onLoadEarlier={loadEarlierForMinimap}
+          onHistoryActivity={handleMobileHistoryActivity}
         />
       )}
       {forkPickerOpen && (
