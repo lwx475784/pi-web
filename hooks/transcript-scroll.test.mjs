@@ -38,7 +38,7 @@ function setup(t, { deferInitialScroll = false } = {}) {
   globalThis.cancelAnimationFrame = (id) => { frames[id - 1] = null; };
   t.after(() => { delete globalThis.requestAnimationFrame; delete globalThis.cancelAnimationFrame; });
   const agentRunningRef = { current: false };
-  const props = { messageCount: 0, loading: true, agentRunning: false, agentRunningRef, deferInitialScroll };
+  const props = { messageCount: 0, visibleCount: 0, loading: true, agentRunning: false, agentRunningRef, deferInitialScroll };
   const hook = renderHook(useTranscriptScroll, props);
   const container = fakeContainer();
   hook.result.scrollContainerRef.current = container;
@@ -49,18 +49,23 @@ function setup(t, { deferInitialScroll = false } = {}) {
 
 test("the first messages open at the newest one, unless a saved position is restored", (t) => {
   const opened = setup(t);
+  // Messages land with the render window still at 0 (nothing rendered yet):
+  // no jump yet, or it would scroll an empty container and be spent.
   opened.render({ loading: false, messageCount: 20 });
+  assert.deepEqual(opened.container.calls, []);
+  // The window opens before paint: now the jump lands on the newest row.
+  opened.render({ visibleCount: 20 });
   assert.deepEqual(opened.container.calls, [{ top: 5000, behavior: "instant" }]);
 
   // No jump of its own: ChatWindow restores the saved message (scrollToMessage) after it.
   const restored = setup(t, { deferInitialScroll: true });
-  restored.render({ loading: false, messageCount: 20 });
+  restored.render({ loading: false, messageCount: 20, visibleCount: 20 });
   assert.deepEqual(restored.container.calls.filter((call) => call.behavior === "instant"), []);
 });
 
 test("a sent prompt is scrolled to the top and held there while its run lasts", (t) => {
   const { hook, container, render, agentRunningRef } = setup(t);
-  render({ loading: false, messageCount: 20 });
+  render({ loading: false, messageCount: 20, visibleCount: 20 });
   container.calls.length = 0;
   // At the tail (scrollTop 4200), the new prompt's row is 1000 px above the view's top.
   hook.result.lastUserMsgRef.current = { getBoundingClientRect: () => ({ top: -1000 }) };
@@ -79,7 +84,7 @@ test("a sent prompt is scrolled to the top and held there while its run lasts", 
 
 test("streamed output is followed at the tail, and no longer once the reader scrolls up", (t) => {
   const { hook, container, render, runFrames, agentRunningRef } = setup(t);
-  render({ loading: false, messageCount: 20 });
+  render({ loading: false, messageCount: 20, visibleCount: 20 });
   agentRunningRef.current = true;
   render({ agentRunning: true });
   container.calls.length = 0;
@@ -101,7 +106,7 @@ test("streamed output is followed at the tail, and no longer once the reader scr
 
 test("\"scroll to latest\" mid-run follows the reply, though it grew while the scroll ran", (t) => {
   const { hook, container, render, runFrames, agentRunningRef } = setup(t);
-  render({ loading: false, messageCount: 20 });
+  render({ loading: false, messageCount: 20, visibleCount: 20 });
   agentRunningRef.current = true;
   render({ agentRunning: true });
   // The reader scrolled up: the follow lets go.

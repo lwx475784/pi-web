@@ -463,8 +463,15 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     onPromptSent: anchorSentPrompt,
     onStreamOutput: followStreamOutput,
   });
+  // Declared above the scroll hook so it can hand the window to it: the
+  // initial jump waits for this to leave 0, when the rows actually render.
+  // Starts at 0: the layout effect further down raises it to every loaded
+  // row before paint, so a 10-turn first page always shows whole even past
+  // 50 rows.
+  const [visibleCount, setVisibleCount] = useState(0);
   const transcriptScroll = useTranscriptScroll({
     messageCount: messages.length,
+    visibleCount,
     loading,
     agentRunning,
     agentRunningRef,
@@ -617,9 +624,6 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   // --- Lazy-load historical messages ---
   // Only render the last N messages initially. When the user scrolls to the
   // top, load another page while keeping the scroll position stable.
-  // Starts at 0: the layout effect below raises it to every loaded row before
-  // paint, so a 10-turn first page always shows whole even past 50 rows.
-  const [visibleCount, setVisibleCount] = useState(0);
   // State, not a ref: the sentinel can appear with nothing else changing (a
   // finished turn regrouped into more rows), and must get an observer then.
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);

@@ -17,6 +17,13 @@ import {
 export interface UseTranscriptScrollOptions {
   /** How many messages the transcript holds: a change scrolls (to the prompt, or the tail). */
   messageCount: number;
+  /**
+   * How many rendered rows the window shows. The initial jump waits for this
+   * to leave 0: messages land with the window still at 0 (the transcript
+   * renders nothing), so scrolling then would scroll an empty container and
+   * the jump would be spent before any row exists.
+   */
+  visibleCount: number;
   /** The session is loading: the scroll container is not rendered yet. */
   loading: boolean;
   agentRunning: boolean;
@@ -49,6 +56,7 @@ export interface TranscriptScroll {
 
 export function useTranscriptScroll({
   messageCount,
+  visibleCount,
   loading,
   agentRunning,
   agentRunningRef,
@@ -190,13 +198,18 @@ export function useTranscriptScroll({
         initialScrollDoneRef.current = true;
         scrollUserMsgToTop();
       } else if (!initialScrollDoneRef.current) {
+        // Rows first: the first page lands with visibleCount at 0, and a jump
+        // then scrolls an empty container and is marked done for good. Wait
+        // for the window to open (and the container to be mounted) so the
+        // jump lands on the newest row, before paint.
+        if (visibleCount <= 0 || !scrollContainerRef.current) return;
         initialScrollDoneRef.current = true;
         scrollToBottom("instant");
       } else if (!agentRunningRef.current && isNearBottomRef.current) {
         scrollToBottom("auto");
       }
     }
-  }, [messageCount, agentRunning, agentRunningRef, scrollToBottom, scrollUserMsgToTop]);
+  }, [messageCount, visibleCount, loading, agentRunning, agentRunningRef, scrollToBottom, scrollUserMsgToTop]);
 
   // A follow still waiting for its frame when the chat closes.
   useEffect(() => cancelLiveFollow, [cancelLiveFollow]);
