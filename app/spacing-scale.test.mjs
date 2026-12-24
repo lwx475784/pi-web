@@ -23,7 +23,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const SCALE = new Set([4, 8, 12, 16, 20, 24, 32, 40, 48, 64]);
-const EXCEPTION_PX = new Set(["0px", "1px", "2px", "59px"]);
+const EXCEPTION_PX = new Set(["0px", "1px", "2px", "59px", "58px"]); // 58px: the toast line height the notice close button centres on (upstream geometry)
 
 const CSS_FILES = [
   "app/globals.css",

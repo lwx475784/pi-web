@@ -2178,6 +2178,19 @@
   margin: var(--space-4) 0 0;
 }
 
+/* A switch under the one above it (Notifications: the kinds under the master switch). */
+.settings-chat-option.is-nested {
+  padding-left: var(--space-16);
+}
+
+.settings-chat-option.is-disabled {
+  color: var(--text-muted);
+}
+
+.settings-chat-options + .settings-shell-option {
+  margin-top: var(--space-12);
+}
+
 .settings-chat-range-option {
   padding: 0;
 }

@@ -3,6 +3,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { AgentMessage } from "@/lib/types";
+import { useBackToClose } from "@/hooks/useBackToClose";
 import { useI18n } from "@/hooks/useI18n";
 import { useTurnNavigation } from "@/hooks/useTurnNavigation";
 import { focusModalPanel, listenForStackedDialogEscape } from "@/lib/stacked-dialog";
@@ -25,6 +26,7 @@ interface Props {
   onLoadEarlier?: () => void;
   /** The list's scroll position, px from its top. */
   onHistoryActivity?: (position: number, time: number) => void;
+  messageLabels?: readonly (readonly string[] | undefined)[];
 }
 
 /**
@@ -43,6 +45,7 @@ export const MobileMinimap = memo(function MobileMinimap({
   turnAnchors,
   onLoadEarlier,
   onHistoryActivity,
+  messageLabels,
 }: Props) {
   const { t } = useI18n();
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
@@ -62,6 +65,7 @@ export const MobileMinimap = memo(function MobileMinimap({
     getStreamingMessage,
     onRevealHistory,
     active: open,
+    messageLabels,
   });
 
   useEffect(() => {
@@ -72,6 +76,7 @@ export const MobileMinimap = memo(function MobileMinimap({
     if (!open) return;
     return listenForStackedDialogEscape(document, onClose);
   }, [open, onClose]);
+  useBackToClose(open, onClose);
 
   // Focus the panel and give focus back to the top-bar trigger when it closes.
   useLayoutEffect(() => {

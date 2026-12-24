@@ -18,6 +18,7 @@ export interface SessionViewRead {
   treeFormat?: "summary";
   tree: unknown;
   leafId: string | null;
+  labels?: Record<string, string>;
   context: {
     messages: AgentMessage[];
     entryIds?: string[];
@@ -31,10 +32,12 @@ export interface SessionViewRead {
   totalActiveMs?: number;
 }
 
-/** The read the chat makes when it opens a session; `force` also checks the file for appends. */
-export function sessionViewReadUrl(sessionId: string, force = false): string {
-  const params = new URLSearchParams({ deferThinking: "1", deferMedia: "1", deferUploads: "1", tree: "summary", turns: String(INITIAL_HISTORY_TURNS) });
+/** The read the chat makes when it opens a session; `force` also checks the file for appends, `tail` asks for a longer window. Without a `tail`, the read opens with `INITIAL_HISTORY_TURNS` turns. */
+export function sessionViewReadUrl(sessionId: string, force = false, tail?: number): string {
+  const params = new URLSearchParams({ deferThinking: "1", deferMedia: "1", deferUploads: "1", tree: "summary" });
+  if (!tail) params.set("turns", String(INITIAL_HISTORY_TURNS));
   if (force) params.set("force", "1");
+  if (tail) params.set("tail", String(tail));
   return `/api/sessions/${encodeURIComponent(sessionId)}?${params}`;
 }
 
@@ -52,6 +55,7 @@ export function snapshotOfSessionRead(sessionId: string, read: SessionViewRead):
     hasMore: read.context.hasMore,
     turnsBefore: read.context.turnsBefore ?? 0,
     summaryTree: read.tree,
+    ...(read.labels ? { labels: read.labels } : {}),
     thinkingLevel: read.context.thinkingLevel,
     model: read.context.model,
     stats: read.stats,
